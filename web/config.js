@@ -6,8 +6,7 @@ window.FUEL_VIEWER_CONFIG = {
   // cloud.maptiler.com limitala ai domini del sito (Allowed HTTP origins).
   // Piano gratuito: solo uso non commerciale, logo MapTiler e attribuzione visibili
   // (gestiti da app.js), nessuna cache lato server o proxy dei tile.
-  // Vuota: si usano i tile vettoriali ufficiali di OpenStreetMap.
-  maptilerKey: "",
+  maptilerKey: "WaijOQrVc5WJRYoGXHQb",
   maptilerMap: "openstreetmap",
   // Senza chiave: tile vettoriali ufficiali di OpenStreetMap (Shortbread, stile CC0
   // "colorful"; stile, sprite e font copiati in basemap/).
