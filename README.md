@@ -6,7 +6,7 @@ open data with **OpenStreetMap** (`amenity=fuel`), like CSCS does for charging
 stations, and also shows the **prices** each station reports.
 
 - **Web panel:** `web/` (static, GitHub Pages; at <https://fuel.giope.re>)
-- **API:** `backend/` (Go, Docker Compose; at <https://api.fuel.giope.re>)
+- **API:** `backend/` (Go, Docker Compose; at <https://api-fuel.giope.re>)
 
 ```
  ┌─ osm-updater stack (github.com/giopera/osm-updater) ───────────────────┐
@@ -119,7 +119,7 @@ Prices are served as soon as they are imported, before the comparison is ready.
 Point the reverse proxy at `127.0.0.1:8081`:
 
 ```caddy
-api.fuel.giope.re {
+api-fuel.giope.re {
     reverse_proxy 127.0.0.1:8081
 }
 ```
