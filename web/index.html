@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FSCS · Fuel Stations Completeness Status</title>
+  <meta name="description" content="Confronto tra i distributori di carburante del MIMIT e OpenStreetMap, con i prezzi di ogni impianto.">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="map"></main>
+
+  <!-- Stato: un pallino che si espande nella scheda informativa. -->
+  <section id="status" class="status" data-state="loading">
+    <button id="status-toggle" class="status-toggle" aria-expanded="false" aria-controls="status-body" title="Stato dei dati">
+      <span class="dot"></span><span class="status-label">FSCS</span>
+    </button>
+    <div id="status-body" class="status-body" hidden>
+      <h1>FSCS</h1>
+      <p class="sub full-name">Fuel Stations Completeness Status</p>
+      <p class="sub">I distributori di carburante del Ministero delle Imprese e del Made in Italy (MIMIT)
+        confrontati con OpenStreetMap, con i prezzi comunicati da ogni impianto.</p>
+      <div id="status-details" class="details">Caricamento…</div>
+      <div id="national"></div>
+      <p class="small">Dati: <a href="https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti">MIMIT, prezzi praticati e anagrafica degli impianti</a>
+        (<a href="https://www.dati.gov.it/iodl/2.0/">IODL 2.0</a>, aggiornati ogni giorno);
+        © <a href="https://www.openstreetmap.org/copyright">contributori di OpenStreetMap</a> (ODbL);
+        marchi dal <a href="https://nsi.guide/">Name Suggestion Index</a>.<br>
+        <a id="dump" href="#">Ultima esportazione (.osm.pbf)</a> ·
+        <a href="https://github.com/giopera/fuel-viewer">Codice sorgente</a> ·
+        <a href="https://charging.giope.re">CSCS: punti di ricarica</a></p>
+    </div>
+  </section>
+
+  <!-- Vista e carburante. -->
+  <nav id="toolbar" class="toolbar" aria-label="Vista">
+    <div class="seg">
+      <button type="button" data-mode="compare" aria-pressed="true">Confronto OSM</button>
+      <button type="button" data-mode="prices" aria-pressed="false">Prezzi</button>
+    </div>
+    <div id="fuel-controls" class="fuel-controls">
+      <select id="fuel" aria-label="Carburante"></select>
+      <div class="seg">
+        <button type="button" data-service="self" aria-pressed="true">Self</button>
+        <button type="button" data-service="servito" aria-pressed="false">Servito</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Legenda: prezzi, oppure categorie del confronto (clic su un nome per mostrarla o nasconderla). -->
+  <section class="legend" aria-label="Legenda">
+    <button id="legend-toggle" class="legend-toggle" type="button" aria-expanded="true" aria-controls="legend">
+      <span>Legenda</span><span class="lg-filtered" hidden>filtri attivi</span><span class="chev" aria-hidden="true"></span>
+    </button>
+    <div id="legend" class="legend-body">
+      <div id="price-legend" hidden><div class="muted pad">Caricamento…</div></div>
+      <div id="legend-compare"></div>
+    </div>
+  </section>
+
+  <!-- Su schermi piccoli i dettagli dell'impianto si aprono in un pannello dal basso. -->
+  <section id="sheet" class="sheet" hidden aria-label="Dettagli impianto">
+    <button id="sheet-close" class="sheet-close" type="button" aria-label="Chiudi">×</button>
+    <div id="sheet-body" class="sheet-body"></div>
+  </section>
+
+  <div id="loading" hidden>Caricamento…</div>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
