@@ -1,0 +1,744 @@
+[
+{
+"id": "76-16b3c2",
+"brand": "76",
+"wikidata": "Q1658320",
+"name": "76",
+"local": false
+},
+{
+"id": "7eleven-16b3c2",
+"brand": "7-Eleven",
+"wikidata": "Q259340",
+"name": "7-Eleven",
+"match": [
+"7-11",
+"seven eleven"
+],
+"local": false
+},
+{
+"id": "7sette-e8f712",
+"brand": "7Sette",
+"wikidata": "Q139764897",
+"name": "7Sette",
+"local": true
+},
+{
+"id": "afpetroli-e8f712",
+"brand": "AF Petroli",
+"wikidata": "Q141713787",
+"name": "AF Petroli",
+"local": true
+},
+{
+"id": "afriquia-d0fa88",
+"brand": "Afriquia",
+"wikidata": "Q2829178",
+"name": "Afriquia",
+"local": false
+},
+{
+"id": "airliquide-b3d110",
+"brand": "Air Liquide",
+"wikidata": "Q407448",
+"name": "Air Liquide",
+"local": false
+},
+{
+"id": "alacarburanti-e8f712",
+"brand": "Ala Carburanti",
+"wikidata": "Q132725815",
+"name": "Ala Carburanti",
+"match": [
+"ala"
+],
+"local": true
+},
+{
+"id": "as24-c7d0c1",
+"brand": "AS 24",
+"wikidata": "Q2819394",
+"name": "AS 24",
+"local": true
+},
+{
+"id": "avia-6504b2",
+"brand": "Avia",
+"wikidata": "Q300147",
+"name": "Avia",
+"match": [
+"station avia"
+],
+"local": true
+},
+{
+"id": "benza-e8f712",
+"brand": "Benza",
+"wikidata": "Q131781765",
+"name": "Benza",
+"local": true
+},
+{
+"id": "beyfin-16b3c2",
+"brand": "Beyfin",
+"wikidata": "Q3639256",
+"name": "Beyfin",
+"local": false
+},
+{
+"id": "bp-aef194",
+"brand": "BP",
+"wikidata": "Q152057",
+"name": "BP",
+"match": [
+"bp america",
+"bp connect",
+"bp gas station"
+],
+"local": false
+},
+{
+"id": "bpetrol-e8f712",
+"brand": "B-Petrol",
+"wikidata": "Q130756075",
+"name": "B-Petrol",
+"local": true
+},
+{
+"id": "c6c64b-b3d110",
+"brand": "uSmile 昆仑好",
+"name": "uSmile 昆仑好",
+"local": false
+},
+{
+"id": "carrefour-ff2f90",
+"brand": "Carrefour",
+"wikidata": "Q217599",
+"name": "Carrefour",
+"local": false
+},
+{
+"id": "carrefourmarket-ff2f90",
+"brand": "Carrefour Market",
+"wikidata": "Q2689639",
+"name": "Carrefour Market",
+"local": false
+},
+{
+"id": "chevron-b3d110",
+"brand": "Chevron",
+"wikidata": "Q319642",
+"name": "Chevron",
+"local": false
+},
+{
+"id": "circlek-bcd6e0",
+"brand": "Circle K",
+"wikidata": "Q3268010",
+"name": "Circle K",
+"match": [
+"circle k canada"
+],
+"local": false
+},
+{
+"id": "citgo-16b3c2",
+"brand": "Citgo",
+"wikidata": "Q2974437",
+"name": "Citgo",
+"local": false
+},
+{
+"id": "coil-e8f712",
+"brand": "COIL",
+"wikidata": "Q141713792",
+"name": "COIL",
+"local": true
+},
+{
+"id": "costantin-e8f712",
+"brand": "Costantin",
+"wikidata": "Q48800790",
+"name": "Costantin",
+"local": true
+},
+{
+"id": "dbcarburanti-e8f712",
+"brand": "DB Carburanti",
+"wikidata": "Q141713809",
+"name": "DB Carburanti",
+"local": true
+},
+{
+"id": "discar-e8f712",
+"brand": "Dis-Car",
+"wikidata": "Q141713810",
+"name": "Dis-Car",
+"local": true
+},
+{
+"id": "ego-e8f712",
+"brand": "Ego",
+"wikidata": "Q141713817",
+"name": "Ego",
+"local": true
+},
+{
+"id": "enercoop-e8f712",
+"brand": "Enercoop",
+"wikidata": "Q24936353",
+"name": "Enercoop",
+"local": true
+},
+{
+"id": "energas-e8f712",
+"brand": "Energas",
+"wikidata": "Q124623439",
+"name": "Energas",
+"local": true
+},
+{
+"id": "energiabc-e8f712",
+"brand": "Energia BC",
+"wikidata": "Q141713788",
+"name": "Energia BC",
+"match": [
+"bc",
+"berica carburanti"
+],
+"local": true
+},
+{
+"id": "enerpetroli-e8f712",
+"brand": "Enerpetroli",
+"wikidata": "Q114647217",
+"name": "Enerpetroli",
+"local": true
+},
+{
+"id": "eni-0330be",
+"brand": "Eni",
+"wikidata": "Q565594",
+"name": "Eni",
+"match": [
+"agip/eni",
+"eni station"
+],
+"local": true
+},
+{
+"id": "enilive-490b22",
+"brand": "Enilive",
+"wikidata": "Q125246327",
+"name": "Enilive",
+"local": true
+},
+{
+"id": "esso-514a80",
+"brand": "Esso",
+"wikidata": "Q867662",
+"name": "Esso",
+"match": [
+"esso canada",
+"esso service station",
+"station esso"
+],
+"local": false
+},
+{
+"id": "essoexpress-042034",
+"brand": "Esso Express",
+"wikidata": "Q2350336",
+"name": "Esso Express",
+"local": false
+},
+{
+"id": "eurooil-7e979f",
+"brand": "EuroOil",
+"name": "EuroOil",
+"local": false
+},
+{
+"id": "europam-e8f712",
+"brand": "Europam",
+"wikidata": "Q115268198",
+"name": "Europam",
+"local": true
+},
+{
+"id": "ewa-e8f712",
+"brand": "Ewa",
+"name": "Ewa",
+"local": true
+},
+{
+"id": "giap-e8f712",
+"brand": "Giap",
+"wikidata": "Q107609037",
+"name": "Giap",
+"local": true
+},
+{
+"id": "gnp-e8f712",
+"brand": "GNP",
+"wikidata": "Q113950825",
+"name": "GNP",
+"match": [
+"gruppo nord petroli"
+],
+"local": true
+},
+{
+"id": "gulf-c8d6b9",
+"brand": "Gulf",
+"wikidata": "Q5617505",
+"name": "Gulf",
+"local": false
+},
+{
+"id": "icmpetroli-e8f712",
+"brand": "ICM Petroli",
+"wikidata": "Q125305330",
+"name": "ICM Petroli",
+"match": [
+"icm"
+],
+"local": true
+},
+{
+"id": "ies-e8f712",
+"brand": "IES",
+"wikidata": "Q62287387",
+"name": "IES",
+"local": true
+},
+{
+"id": "intermarche-16b3c2",
+"brand": "Intermarché",
+"wikidata": "Q3153200",
+"name": "Intermarché",
+"match": [
+"intermarché contact",
+"intermarché super"
+],
+"local": false
+},
+{
+"id": "ip-16b3c2",
+"brand": "IP",
+"wikidata": "Q646807",
+"name": "IP",
+"match": [
+"api",
+"api/ip",
+"erg",
+"totalerg"
+],
+"local": false
+},
+{
+"id": "issimonetti-e8f712",
+"brand": "IS Simonetti",
+"wikidata": "Q141713799",
+"name": "IS Simonetti",
+"match": [
+"simonetti petroli"
+],
+"local": true
+},
+{
+"id": "italapetroli-e8f712",
+"brand": "Itala Petroli",
+"wikidata": "Q141713812",
+"name": "Itala Petroli",
+"local": true
+},
+{
+"id": "jet-16b3c2",
+"brand": "JET",
+"wikidata": "Q568940",
+"name": "JET",
+"local": false
+},
+{
+"id": "keropetrol-e8f712",
+"brand": "Keropetrol",
+"wikidata": "Q124336939",
+"name": "Keropetrol",
+"local": true
+},
+{
+"id": "loro-e8f712",
+"brand": "Loro",
+"wikidata": "Q131832194",
+"name": "Loro",
+"local": true
+},
+{
+"id": "lukoil-4cd09c",
+"brand": "Lukoil",
+"wikidata": "Q329347",
+"name": "Lukoil",
+"local": false
+},
+{
+"id": "marathon-16b3c2",
+"brand": "Marathon",
+"wikidata": "Q458363",
+"name": "Marathon",
+"match": [
+"marathon gas"
+],
+"local": false
+},
+{
+"id": "metano-e8f712",
+"brand": "Metano",
+"wikidata": "Q62294765",
+"name": "Metano",
+"local": true
+},
+{
+"id": "metro-bcded2",
+"brand": "METRO",
+"wikidata": "Q13610282",
+"name": "METRO",
+"local": false
+},
+{
+"id": "mobil-00679c",
+"brand": "Mobil",
+"wikidata": "Q109676002",
+"name": "Mobil",
+"match": [
+"mobile"
+],
+"local": false
+},
+{
+"id": "neste-b3d110",
+"brand": "Neste",
+"wikidata": "Q616376",
+"name": "Neste",
+"match": [
+"neste oil"
+],
+"local": false
+},
+{
+"id": "nobileoilgroup-e8f712",
+"brand": "Nobile Oil Group",
+"wikidata": "Q141713796",
+"name": "Nobile Oil Group",
+"match": [
+"nobile oil"
+],
+"local": true
+},
+{
+"id": "oilitalia-e8f712",
+"brand": "Oil Italia",
+"wikidata": "Q141713806",
+"name": "Oil Italia",
+"local": true
+},
+{
+"id": "oxxo-b3d110",
+"brand": "Oxxo",
+"wikidata": "Q1342538",
+"name": "Oxxo",
+"match": [
+"oxxo gas"
+],
+"local": false
+},
+{
+"id": "petrolcompany-e8f712",
+"brand": "Petrol Company",
+"wikidata": "Q141713801",
+"name": "Petrol Company",
+"local": true
+},
+{
+"id": "petrolgamma-e8f712",
+"brand": "Petrolgamma",
+"wikidata": "Q141713791",
+"name": "Petrolgamma",
+"local": true
+},
+{
+"id": "petrolimex-b3d110",
+"brand": "Petrolimex",
+"wikidata": "Q10831598",
+"name": "Petrolimex",
+"local": false
+},
+{
+"id": "petrolmenga-e8f712",
+"brand": "Petrolmenga",
+"wikidata": "Q141713797",
+"name": "Petrolmenga",
+"match": [
+"menga petroli"
+],
+"local": true
+},
+{
+"id": "petrolofisi-b3d110",
+"brand": "Petrol Ofisi",
+"wikidata": "Q1278087",
+"name": "Petrol Ofisi",
+"local": false
+},
+{
+"id": "petronas-b3d110",
+"brand": "Petronas",
+"wikidata": "Q221692",
+"name": "Petronas",
+"local": false
+},
+{
+"id": "pompebianche-e8f712",
+"brand": "Pompe Bianche",
+"name": "Pompe Bianche",
+"local": true
+},
+{
+"id": "pttstation-9536f8",
+"brand": "PTT Station",
+"wikidata": "Q1810389",
+"name": "PTT Station",
+"match": [
+"ptt"
+],
+"local": false
+},
+{
+"id": "puma-16b3c2",
+"brand": "Puma",
+"wikidata": "Q7259769",
+"name": "Puma",
+"match": [
+"puma energy"
+],
+"local": false
+},
+{
+"id": "q8-7bb553",
+"brand": "Q8",
+"wikidata": "Q4119207",
+"name": "Q8",
+"match": [
+"q8italia"
+],
+"local": true
+},
+{
+"id": "q8easy-578c5e",
+"brand": "Q8 Easy",
+"wikidata": "Q1806948",
+"name": "Q8 Easy",
+"local": true
+},
+{
+"id": "quiktrip-16b3c2",
+"brand": "QuikTrip",
+"wikidata": "Q7271953",
+"name": "QuikTrip",
+"match": [
+"quiktrip corporation"
+],
+"local": false
+},
+{
+"id": "racetrac-16b3c2",
+"brand": "RaceTrac",
+"wikidata": "Q735942",
+"name": "RaceTrac",
+"local": false
+},
+{
+"id": "repsol-b3d110",
+"brand": "Repsol",
+"wikidata": "Q174747",
+"name": "Repsol",
+"match": [
+"campsa"
+],
+"local": false
+},
+{
+"id": "retitalia-e8f712",
+"brand": "Retitalia",
+"wikidata": "Q119135752",
+"name": "Retitalia",
+"local": true
+},
+{
+"id": "rubis-16b3c2",
+"brand": "Rubis",
+"wikidata": "Q3446514",
+"name": "Rubis",
+"local": false
+},
+{
+"id": "safewayfuelstation-16b3c2",
+"brand": "Safeway",
+"wikidata": "Q1508234",
+"name": "Safeway Fuel Station",
+"local": false
+},
+{
+"id": "sanmarcopetroli-e8f712",
+"brand": "San Marco Petroli",
+"wikidata": "Q124623464",
+"name": "San Marco Petroli",
+"local": true
+},
+{
+"id": "sarnioil-e8f712",
+"brand": "Sarni Oil",
+"wikidata": "Q141713802",
+"name": "Sarni Oil",
+"local": true
+},
+{
+"id": "shell-6cfb44",
+"brand": "Shell",
+"wikidata": "Q110716465",
+"name": "Shell",
+"match": [
+"coles",
+"coles express",
+"posto shell",
+"shell australia",
+"shell gas station",
+"shell oil",
+"shell petrol station",
+"shell service station",
+"shell station",
+"station shell"
+],
+"local": false
+},
+{
+"id": "shellexpress-cc2d95",
+"brand": "Shell Express",
+"wikidata": "Q2289188",
+"name": "Shell Express",
+"local": false
+},
+{
+"id": "siafuel-e8f712",
+"brand": "Sia Fuel",
+"wikidata": "Q141713786",
+"name": "Sia Fuel",
+"local": true
+},
+{
+"id": "smaf-e8f712",
+"brand": "Smaf",
+"wikidata": "Q141713807",
+"name": "Smaf",
+"local": true
+},
+{
+"id": "sommesepetroli-e8f712",
+"brand": "Sommese Petroli",
+"wikidata": "Q141713795",
+"name": "Sommese Petroli",
+"local": true
+},
+{
+"id": "stationserviceeleclerc-16b3c2",
+"brand": "E.Leclerc",
+"wikidata": "Q1273376",
+"name": "Station Service E.Leclerc",
+"match": [
+"leclerc",
+"station-service"
+],
+"local": false
+},
+{
+"id": "tamoil-c25a01",
+"brand": "Tamoil",
+"wikidata": "Q706793",
+"name": "Tamoil",
+"match": [
+"tamoil italia spa."
+],
+"local": true
+},
+{
+"id": "tankpool24-0c8e6e",
+"brand": "tankpool24",
+"wikidata": "Q126895471",
+"name": "tankpool24",
+"local": false
+},
+{
+"id": "texaco-20647b",
+"brand": "Texaco",
+"wikidata": "Q775060",
+"name": "Texaco",
+"match": [
+"texaco service station",
+"texaco with techron"
+],
+"local": false
+},
+{
+"id": "toil-e8f712",
+"brand": "Toil",
+"wikidata": "Q141713789",
+"name": "Toil",
+"local": true
+},
+{
+"id": "totalenergies-ff2f90",
+"brand": "TotalEnergies",
+"wikidata": "Q154037",
+"name": "TotalEnergies",
+"match": [
+"station total",
+"total",
+"total access",
+"totalenergies access"
+],
+"local": false
+},
+{
+"id": "ultramar-16b3c2",
+"brand": "Ultramar",
+"wikidata": "Q3548078",
+"name": "Ultramar",
+"local": false
+},
+{
+"id": "valero-16b3c2",
+"brand": "Valero",
+"wikidata": "Q1283291",
+"name": "Valero",
+"local": false
+},
+{
+"id": "vegacarburanti-e8f712",
+"brand": "Vega Carburanti",
+"wikidata": "Q66087902",
+"name": "Vega Carburanti",
+"match": [
+"vega",
+"vega carburanti spa"
+],
+"local": true
+},
+{
+"id": "walmart-16b3c2",
+"brand": "Walmart",
+"wikidata": "Q62606411",
+"name": "Walmart",
+"local": false
+}
+]
