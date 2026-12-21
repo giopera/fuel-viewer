@@ -1,6 +1,6 @@
 // Where the API lives. Override with ?api=http://localhost:8080 for local testing.
 window.FUEL_VIEWER_CONFIG = {
-  apiUrl: "https://api-fuel.giope.re",
+  apiUrl: "https://api.fuel.giope.re",
   // Mappa di base: MapTiler (schema OpenMapTiles), stile "openstreetmap".
   // La chiave è pubblica per natura (viene inviata dal browser): su
   // cloud.maptiler.com limitala ai domini del sito (Allowed HTTP origins).
