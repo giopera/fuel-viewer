@@ -1,5 +1,4 @@
 // Package config reads the runtime configuration from environment variables.
-// The variable names and defaults are the same as in the Python version.
 package config
 
 import (

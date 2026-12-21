@@ -109,10 +109,10 @@
     (legendToggle.querySelector(".lg-filtered").hidden = mode !== "compare" || ALL_KEYS.every((k) => enabled.has(k)));
   legendEl.addEventListener("click", () => setTimeout(updateFilteredBadge));
 
-  // Due viste: "prices" (prezzi del carburante scelto) e "compare" (confronto con OSM).
-  let mode = ["prices", "compare"].includes(params.get("vista")) ? params.get("vista")
-    : (localStorage.getItem("fv-mode") || "prices");
-  if (!["prices", "compare"].includes(mode)) mode = "prices";
+  // Due viste: "compare" (confronto con OSM, quella predefinita) e "prices" (prezzi
+  // del carburante scelto). ?vista=prezzi apre direttamente i prezzi.
+  const VISTA = { prezzi: "prices", confronto: "compare", prices: "prices", compare: "compare" };
+  let mode = VISTA[params.get("vista")] || (localStorage.getItem("fv-mode") === "prices" ? "prices" : "compare");
   updateFilteredBadge();
 
   legendGroup("Abbinamento", "m:", MATCH, (t, c) => `<span class="swatch" style="background:${c}"></span>`);
@@ -605,8 +605,10 @@
     same: { icon: "✓", label: "Uguale", order: 5 },
     osm: { icon: "·", label: "Solo su OSM", order: 6 },
     mimit: { icon: "·", label: "Solo nei dati MIMIT", order: 7 },
+    info: { icon: "·", label: "Non confrontato (nome e gestore MIMIT non sono quelli usati su OSM)", order: 8 },
   };
 
+  const NOT_COMPARED = new Set(["name", "operator"]);
   function diffTable(ptags, otags, serverDiff, hasOsm) {
     const keys = [...new Set([...Object.keys(ptags), ...Object.keys(otags)])];
     if (!keys.length) return "";
@@ -615,6 +617,7 @@
       let st;
       if (!hasOsm) st = "mimit";
       else if (d) st = { diff: "conflict" }[d[2]] || d[2] || "conflict"; // [pun, osm, stato]
+      else if (NOT_COMPARED.has(k) && pv != null) st = "info";
       else if (pv == null) st = "osm";
       else if (ov == null) st = "mimit";
       else st = String(pv).trim() === String(ov).trim() ? "same" : "equiv";
@@ -833,19 +836,20 @@
     const title = all.brand || otags.brand || otags.name || "Distributore";
     const sub = mim ? [all.name, all["@tipo"] === "Autostradale" ? "Autostradale" : null].filter(Boolean).join(" · ") : "";
     const where = mim ? [address(all), [all["addr:postcode"], all["addr:city"], all["addr:province"] && `(${all["addr:province"]})`].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
+    const comparison = `${mode === "compare" ? `<div class="badges">${badges(data)}</div>` : ""}
+      <div>${DESC[data.match_type]}${data.distance_m != null ? ` · <b>${NUM.format(data.distance_m)} m</b> di distanza` : ""}</div>
+      <div class="links">${links.join("")}</div>
+      ${editors.length ? `<div class="editors">${editors.join("")}</div>` : ""}
+      ${table}
+      ${cands ? `<div class="cands"><b>${candTitle}</b><ul>${cands}</ul></div>` : ""}`;
     popup.setHTML(`<div class="popup">
       <h3>${esc(title)}${sub ? ` <span class="h-sub">${esc(sub)}</span>` : ""}</h3>
       ${where ? `<div class="addr">${esc(where)}</div>` : ""}
       ${mim?.tags.operator ? `<div class="muted">Gestore: ${esc(mim.tags.operator)}</div>` : ""}
-      ${mim ? priceTable(mim) : `<div class="muted">Nessun impianto attivo nei dati MIMIT per questo oggetto OSM.</div>`}
-      <details class="cmp"${mode === "compare" ? " open" : ""}>
-        <summary>Confronto con OpenStreetMap <span class="badges">${badges(data)}</span></summary>
-        <div>${DESC[data.match_type]}${data.distance_m != null ? ` · <b>${NUM.format(data.distance_m)} m</b> di distanza` : ""}</div>
-        <div class="links">${links.join("")}</div>
-        ${editors.length ? `<div class="editors">${editors.join("")}</div>` : ""}
-        ${table}
-        ${cands ? `<div class="cands"><b>${candTitle}</b><ul>${cands}</ul></div>` : ""}
-      </details>
+      ${mode === "compare" ? `${comparison}
+      ${mim ? `<details class="cmp"><summary>Prezzi</summary>${priceTable(mim)}</details>` : ""}` : `${mim ? priceTable(mim)
+        : '<div class="muted">Nessun impianto attivo nei dati MIMIT per questo oggetto OSM.</div>'}
+      <details class="cmp"><summary>Confronto con OpenStreetMap <span class="badges">${badges(data)}</span></summary>${comparison}</details>`}
     </div>`);
   }
 

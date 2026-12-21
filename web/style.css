@@ -87,7 +87,8 @@ a { color: #2563eb; }
 .diff-table tr.missing td.st { color: #d97706; }
 .diff-table tr.equiv td.st { color: #0284c7; }
 .diff-table tr.same td.st { color: #16a34a; }
-.diff-table tr.same td, .diff-table tr.same th, .diff-table tr.pun td, .diff-table tr.pun th,
+.diff-table tr.same td, .diff-table tr.same th, .diff-table tr.mimit td, .diff-table tr.mimit th,
+.diff-table tr.info td, .diff-table tr.info th,
 .diff-table tr.osm td, .diff-table tr.osm th { color: var(--muted); }
 .diff-table .none { color: #cbd5e1; }
 .diff-table td { word-break: break-word; }

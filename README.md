@@ -1,9 +1,9 @@
 # FSCS · Fuel Stations Completeness Status
 
 Sister project of [CSCS](https://github.com/giopera/pun-viewer) (charging stations), for fuel.
-It shows the **fuel prices** that every Italian station reports to the Ministero delle
-Imprese e del Made in Italy (MIMIT), station by station, and compares the MIMIT
-**station list with OpenStreetMap** (`amenity=fuel`).
+It matches the fuel stations of the Ministero delle Imprese e del Made in Italy (MIMIT)
+open data with **OpenStreetMap** (`amenity=fuel`), like CSCS does for charging
+stations, and also shows the **prices** each station reports.
 
 - **Web panel:** `web/` (static, GitHub Pages; planned at <https://fuel.giope.re>)
 - **API:** `backend/` (Go, Docker Compose; planned at <https://api-fuel.giope.re>)
@@ -145,22 +145,23 @@ API keeps serving the last complete result meanwhile (same design as CSCS).
 
 `web/` is a static page in Italian (MapLibre GL, no build step) with two views:
 
+- **Confronto OSM** (default): the CSCS comparison map, with the same features
+  (match type, tag ring, ambiguity halo, arrows MIMIT → OSM, pie-chart clusters,
+  legend filters with totals, tag table with OSM wiki previews, JOSM/iD buttons to
+  add the missing tags or the whole station).
 - **Prezzi**: every station coloured from the cheapest (green) to the most expensive
   (red) for the chosen fuel and self/served, on quantiles of the recent prices; prices
   older than 30 days are grey (and can be hidden). From zoom 13 each station shows its
   price, and the legend lists the five cheapest in view. The status card has the
   national averages and their trend.
-- **Confronto OSM**: the CSCS comparison map (match type, tag ring, ambiguity halo,
-  arrows MIMIT → OSM, pie-chart clusters, legend filters).
 
-Clicking a station shows its prices (self and served, compared with the national
-median), the price history of the chosen fuel, and the comparison with OSM with
-JOSM/iD buttons (add the missing tags, or add the station with all its tags).
+Clicking a station shows the comparison with OSM and, folded below it, the station's
+prices and the price history of the chosen fuel (the other way round in the price view).
 
 Set the API URL and the optional MapTiler key in `web/config.js` (without a key the
 official OSM vector tiles are used). Test locally with
 `python -m http.server -d web 5173` and `http://localhost:5173/?api=http://localhost:8081`.
-`?vista=compare` opens the comparison view.
+`?vista=prezzi` opens the price view.
 
 ## Development
 
