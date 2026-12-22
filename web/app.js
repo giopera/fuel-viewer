@@ -192,7 +192,7 @@
     map.on("click", (e) => {
       const layers = mode === "prices" ? ["price-dots"] : ["stations", "osmpos"];
       const f = map.queryRenderedFeatures(e.point, { layers })[0];
-      if (f) openPopup(f.properties.id, e.lngLat);
+      if (f) openPopup(f.properties.id, UI.pointOf(f));
     });
     map.on("moveend", update);
     setMode(mode);
@@ -303,7 +303,7 @@
   function addLink(out, id, mtype, from, to, alt) {
     const props = { id, match_type: mtype, alt };
     out.links.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: [from, to] } });
-    out.osmpos.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: to } });
+    out.osmpos.push(UI.withPoint({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: to } }));
     // l0: lunghezza della linea in pixel a zoom 0 (mondo di 512 px), per nascondere la punta se non ci sta.
     const pa = maplibregl.MercatorCoordinate.fromLngLat(from), pb = maplibregl.MercatorCoordinate.fromLngLat(to);
     const l0 = Math.hypot(pb.x - pa.x, pb.y - pa.y) * 512;
@@ -329,7 +329,7 @@
         const p = f.properties;
         if (seen.has(p.id) || !passes(p.match_type, p.tag_status, p.ambiguous)) continue;
         seen.add(p.id);
-        points.push(f);
+        points.push(UI.withPoint(f));
         if (!p.mimit) continue;
         const from = [p.mimit.lon, p.mimit.lat];
         if (p.osm) addLink(out, p.id, p.match_type, from, [p.osm.lon, p.osm.lat], false);
@@ -742,7 +742,7 @@
       if (!stale) fresh.push(price);
       if (stale && !showStale) continue;
       features.push({ type: "Feature", geometry: { type: "Point", coordinates: [r[ix.lon], r[ix.lat]] },
-        properties: { id: "mimit:" + r[ix.ref], price, stale, t, brand: r[ix.brand] || "", special: r[ix.special] || "" } });
+        properties: { id: "mimit:" + r[ix.ref], lon: r[ix.lon], lat: r[ix.lat], price, stale, t, brand: r[ix.brand] || "", special: r[ix.special] || "" } });
     }
     fresh.sort((a, b) => a - b);
     priceData = { key, features, fresh, extraction: d.extraction, maxAge: d.max_age_days, total: d.rows.length };
@@ -807,9 +807,9 @@
       <span class="pill" style="background:${colorFor(f.properties.price)}">${fmtPrice(f.properties.price)}</span>
       <span class="cheap-name">${esc(f.properties.brand || "Pompa bianca")}${f.properties.special ? ` · ${esc(f.properties.special)}` : ""}</span></button>`).join("");
     el.querySelectorAll(".cheap").forEach((b) => b.addEventListener("click", () => {
-      const f = list[+b.dataset.i], c = f.geometry.coordinates;
+      const f = list[+b.dataset.i], c = UI.pointOf(f);
       map.easeTo({ center: c, zoom: Math.max(map.getZoom(), 14) });
-      openPopup(f.properties.id, { lng: c[0], lat: c[1] });
+      openPopup(f.properties.id, c);
     }));
   }
 
@@ -828,8 +828,8 @@
       el.style.setProperty("--c", colorFor(p.price, p.stale));
       el.textContent = fmtPrice(p.price);
       el.title = `${p.brand || "Pompa bianca"}${p.special ? ` · ${p.special}` : ""}`;
-      el.addEventListener("click", (e) => { e.stopPropagation(); openPopup(p.id, { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }); });
-      labels.set(p.id, new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -8] }).setLngLat(f.geometry.coordinates).addTo(map));
+      el.addEventListener("click", (e) => { e.stopPropagation(); openPopup(p.id, UI.pointOf(f)); });
+      labels.set(p.id, new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -8] }).setLngLat(UI.pointOf(f)).addTo(map));
     }
     for (const [id, m] of labels) if (!keep.has(id)) { m.remove(); labels.delete(id); }
   }
