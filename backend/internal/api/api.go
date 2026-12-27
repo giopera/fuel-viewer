@@ -420,7 +420,7 @@ func (s *Server) stations(w http.ResponseWriter, r *http.Request) {
 		SELECT id, match_type, ST_X(geom), ST_Y(geom), mimit_ref, ST_X(mimit_geom), ST_Y(mimit_geom), mimit_tags,
 		       osm_type::text, osm_id, ST_X(osm_geom), ST_Y(osm_geom), osm_tags, distance_m, score,
 		       (SELECT count(*) FROM jsonb_object_keys(COALESCE(diff, '{}'::jsonb))), tag_status, ambiguous,
-		       CASE WHEN ambiguous THEN candidates END
+		       CASE WHEN ambiguous THEN candidates END, position_doubt
 		FROM result WHERE `+where+` LIMIT `+strconv.Itoa(p.limit+1), args...)
 	if err != nil {
 		fail(w, r, err)
@@ -435,13 +435,13 @@ func (s *Server) stations(w http.ResponseWriter, r *http.Request) {
 		oid                 *int64
 		dist, score         *float32
 		ndiff               int64
-		amb                 bool
+		amb, doubt          bool
 	}
 	var recs []rec
 	for rows.Next() {
 		var c rec
 		if err := rows.Scan(&c.id, &c.mtype, &c.x, &c.y, &c.pref, &c.px, &c.py, &c.ptags, &c.ot, &c.oid, &c.ox, &c.oy,
-			&c.otags, &c.dist, &c.score, &c.ndiff, &c.tstatus, &c.amb, &c.cands); err != nil {
+			&c.otags, &c.dist, &c.score, &c.ndiff, &c.tstatus, &c.amb, &c.cands, &c.doubt); err != nil {
 			rows.Close()
 			fail(w, r, err)
 			return
@@ -550,7 +550,7 @@ func (s *Server) stations(w http.ResponseWriter, r *http.Request) {
 			"properties": map[string]any{
 				"id": c.id, "match_type": c.mtype, "tag_status": c.tstatus, "ambiguous": c.amb,
 				"distance_m": f32(c.dist), "score": f32(c.score), "diff_count": c.ndiff,
-				"candidates": cands, "mimit": mim, "osm": osm,
+				"candidates": cands, "mimit": mim, "osm": osm, "position_doubt": c.doubt,
 			},
 		})
 	}
@@ -591,18 +591,18 @@ func (s *Server) station(w http.ResponseWriter, r *http.Request) {
 		ptags, otags, diff, cands []byte
 		oid                       *int64
 		over                      *int32
-		dist, score               *float32
+		dist, score, townDist     *float32
 		firstSeen, lastSeen       *time.Time
-		amb                       bool
+		amb, doubt                bool
 	)
 	err = s.pool.QueryRow(ctx, `
 		SELECT r.id, r.match_type, ST_X(r.geom), ST_Y(r.geom), r.mimit_ref, ST_X(r.mimit_geom), ST_Y(r.mimit_geom),
 		       COALESCE(p.tags, r.mimit_tags), r.osm_type::text, r.osm_id, r.osm_version, ST_X(r.osm_geom), ST_Y(r.osm_geom), r.osm_tags,
 		       r.distance_m, r.score, r.diff, r.candidates, p.first_seen, p.last_seen, p.extraction,
-		       r.tag_status, r.ambiguous
+		       r.tag_status, r.ambiguous, r.position_doubt, r.town_distance_m
 		FROM result r LEFT JOIN mimit_station p ON p.ref = r.mimit_ref WHERE r.id = $1`, r.PathValue("id")).
 		Scan(&id, &mtype, &x, &y, &pref, &px, &py, &ptags, &ot, &oid, &over, &ox, &oy, &otags, &dist, &score, &diff,
-			&cands, &firstSeen, &lastSeen, &extr, &tstatus, &amb)
+			&cands, &firstSeen, &lastSeen, &extr, &tstatus, &amb, &doubt, &townDist)
 	if errors.Is(err, pgx.ErrNoRows) {
 		w.Header().Del("ETag")
 		w.Header().Del("Cache-Control")
@@ -633,6 +633,7 @@ func (s *Server) station(w http.ResponseWriter, r *http.Request) {
 		"properties": map[string]any{
 			"id": id, "match_type": mtype, "tag_status": tstatus, "ambiguous": amb, "distance_m": f32(dist),
 			"score": f32(score), "diff": rawJSON(diff), "candidates": rawJSON(cands), "mimit": mim, "osm": osm,
+			"position_doubt": doubt, "town_distance_m": f32(townDist),
 		},
 	})
 }
@@ -686,13 +687,13 @@ func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
 			fail(w, r, err)
 			return
 		}
-		var amb int64
-		if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM result WHERE ambiguous").Scan(&amb); err != nil {
+		var amb, doubt int64
+		if err := s.pool.QueryRow(ctx, "SELECT count(*) FILTER (WHERE ambiguous), count(*) FILTER (WHERE position_doubt) FROM result").Scan(&amb, &doubt); err != nil {
 			fail(w, r, err)
 			return
 		}
 		writeJSON(w, r, 200, map[string]any{"generation": gen, "by": by, "counts": counts, "tag_counts": tagCounts,
-			"ambiguous": amb})
+			"ambiguous": amb, "position_doubt": doubt})
 		return
 	}
 	key := "mimit_tags->>'brand'"

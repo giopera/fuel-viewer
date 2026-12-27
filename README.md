@@ -80,13 +80,23 @@ different `ref:mise`: usually an old id, since MIMIT gives a new id when a stati
 registered again). The `diff` field gives `[mimit, osm, state]` per differing key.
 `ambiguous` flags another OSM object that was almost as good a candidate.
 
+**`position_doubt`**: some operators enter coordinates in another city. The worker
+follows the municipal borders on OSM (feed `fscs_towns`, `boundary` relations with
+`admin_level=8` and their areas) and measures how far each station is from the town of
+its address (`town_distance_m`, 0 inside). More than 1 km (`TOWN_MARGIN_M`) is doubtful,
+unless an OSM station confirms the position: the same `ref:mise` within 250 m, the same
+brand within 75 m, or any station at the same place. A doubtful station is matched only
+by `ref:mise` or by a station that confirms it. The check runs after each import and
+once a day; towns that OSM does not know under that name are not checked. On
+26 December 2026 it flagged 229 of 24,031 stations.
+
 ## API
 
 All endpoints are read-only and return JSON with ETag caching and gzip. `GET /docs` has the OpenAPI page.
 
 | Endpoint | Description |
 | --- | --- |
-| `GET /v1/prices?fuel=benzina&service=self` | One price per station for all of Italy (about 20k rows, ~350 kB gzipped): `[ref, lon, lat, price, reported_at, brand, special]`. `fuel`: benzina, gasolio, gpl, metano, gnl, hvo; `service`: self, servito. |
+| `GET /v1/prices?fuel=benzina&service=self` | One price per station for all of Italy (about 20k rows, ~350 kB gzipped): `[ref, lon, lat, price, reported_at, brand, special, position_doubt]`. A station with a doubtful position is given where OSM has it, when OSM has its id. `fuel`: benzina, gasolio, gpl, metano, gnl, hvo; `service`: self, servito. |
 | `GET /v1/prices/stats` | National statistics of the latest day, the daily trend and the average per province. |
 | `GET /v1/stations?bbox=minLon,minLat,maxLon,maxLat` | Comparison results as GeoJSON (grid clusters when more than `limit`). Filters: `types`, `tags`, `ambiguous`, `brand`. |
 | `GET /v1/stations/{id}` | Full record (`mimit:<idImpianto>` or `osm:n123`): MIMIT and OSM tags, current prices and one year of history, differences, candidates. |
@@ -99,7 +109,7 @@ All endpoints are read-only and return JSON with ETag caching and gzip. `GET /do
 Requirements: Docker with the Compose plugin and a running
 [osm-updater](https://github.com/giopera/osm-updater) stack on the same host
 (it owns PostGIS and the Docker network `osm`). It runs next to CSCS: its own
-schema (`fscs`), feed (`fscs_fuel`) and port (8081).
+schema (`fscs`), feeds (`fscs_fuel`, `fscs_towns`) and port (8081).
 
 ```sh
 # 1. In the osm-updater directory: a database login for FSCS
@@ -134,6 +144,7 @@ docker compose exec worker fscs worker conflate   # rebuild the comparison now
 docker compose exec worker fscs worker export     # write a new PBF snapshot now
 docker compose exec worker fscs worker osm-feed   # register the OSM feed again and show its state
 docker compose exec worker fscs worker streets    # look up street names now
+docker compose exec worker fscs worker towns      # check the positions against the municipal borders now
 curl -s localhost:8081/v1/status | jq
 ```
 
@@ -149,14 +160,22 @@ API keeps serving the last complete result meanwhile (same design as CSCS).
   (match type, tag ring, ambiguity halo, arrows MIMIT → OSM, pie-chart clusters,
   legend filters with totals, tag table with OSM wiki previews, iD/JOSM buttons to
   add the missing tags or the whole station). The top of the legend shows how many
-  MIMIT stations are on OSM. A white "+" marks the stations missing from OSM. The
-  arrow of a match more than 250 m apart appears only while that station is open.
+  MIMIT stations are on OSM. A white sign tells the match types apart without colours
+  ("+" for the stations missing from OSM), and the ring is whole, open or dashed for the
+  tag status. The arrow of a match more than 250 m apart appears only while that station
+  is open. A station with a doubtful position is paler, has no "+", and its details offer
+  only to copy the tags, with a warning.
 - **Prezzi**: every station coloured from the cheapest (green) to the most expensive
   (red) for the chosen fuel and self/served, on quantiles of the recent prices; prices
   older than 30 days are grey (and can be hidden). From zoom 13 each station shows its
   price; where labels would overlap only the cheapest stays, with "+1" for the one it
-  replaces. The legend lists the five cheapest in view. The status card has the
+  replaces. The legend lists the five cheapest in view. Stations with a doubtful position
+  are empty circles, without a label and out of that list. The status card has the
   national averages and their trend.
+
+The "Elenco" tab lists the stations in view, for the keyboard and screen readers. The data
+is requested at once, without waiting for the base map; if the API does not answer, a notice
+on the map offers to try again.
 
 Clicking a station shows the comparison with OSM and, folded below it, the station's
 prices and the price history of the chosen fuel (the other way round in the price view).
@@ -170,7 +189,7 @@ station: the address of an open station can be shared.
 `web/ui.css` and `web/ui.js` (header, site menu, place search, status, details panel, tag tables, editor
 links) are the same files in all the map sites of giope.re. The
 `data-site` attribute of `<body>` selects the site. After a change, copy both files to the other
-repositories.
+repositories. MapLibre GL 4.7.1 is in `web/vendor/`, and `web/og.jpg` is the preview image for shared links.
 
 ## Development
 

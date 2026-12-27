@@ -20,6 +20,7 @@ import (
 type mimitRow struct {
 	lon, lat float64
 	tags     Tags
+	townDist *float64 // metres outside the town of the address (0 inside), nil if not known
 }
 
 type osmRow struct {
@@ -70,6 +71,8 @@ type outRow struct {
 	dist, score *float64
 	diff        Diff
 	cands       []candJSON
+	doubt       bool
+	townDist    *float64
 }
 
 // Stats is the summary stored in kv_state["conflation"].
@@ -100,7 +103,9 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 	osmTS := osmState["timestamp"] // OSM data this run reflects
 
 	mimit := map[string]mimitRow{}
-	rows, err := pool.Query(ctx, "SELECT ref, ST_X(geom), ST_Y(geom), tags FROM mimit_station WHERE geom IS NOT NULL ORDER BY ref")
+	rows, err := pool.Query(ctx, `SELECT m.ref, ST_X(m.geom), ST_Y(m.geom), m.tags, t.distance_m::float8
+		FROM mimit_station m LEFT JOIN town_check t ON t.ref = m.ref AND t.geom ~= m.geom AND t.city = m.tags->>'addr:city'
+		WHERE m.geom IS NOT NULL ORDER BY m.ref`)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +114,7 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 		var ref string
 		var r mimitRow
 		var raw []byte
-		if err := rows.Scan(&ref, &r.lon, &r.lat, &raw); err != nil {
+		if err := rows.Scan(&ref, &r.lon, &r.lat, &raw, &r.townDist); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -210,6 +215,11 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 		all = append(all, byMIMIT[ref]...)
 	}
 
+	outside := func(ref string) bool {
+		d := mimit[ref].townDist
+		return cfg.TownMarginM > 0 && d != nil && *d > cfg.TownMarginM
+	}
+
 	// Greedy one-to-one assignment, best score first.
 	sort.SliceStable(all, func(i, j int) bool {
 		if all[i].Score != all[j].Score {
@@ -233,6 +243,9 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 		if mtype == "" {
 			continue
 		}
+		if !c.Ref && outside(c.MIMIT) && !Confirms(*c, cfg.NearRadiusM, cfg.MatchRadiusM) {
+			continue // the station is probably elsewhere: this is somebody else's
+		}
 		var close []*Cand
 		if !c.Ref {
 			for _, o := range byMIMIT[c.MIMIT] {
@@ -255,7 +268,7 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 
 	counts := map[string]int{}
 	tagCounts := map[string]int{}
-	nAmbiguous := 0
+	nAmbiguous, nDoubt := 0, 0
 	var out []outRow
 
 	candOf := func(o *Cand, taken *bool) candJSON {
@@ -272,7 +285,7 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 	add := func(r outRow) {
 		if r.mimitRef != nil {
 			p := mimit[*r.mimitRef]
-			r.plon, r.plat = &p.lon, &p.lat
+			r.plon, r.plat, r.townDist = &p.lon, &p.lat, p.townDist
 		}
 		if r.okey != nil {
 			o := osm[*r.okey]
@@ -286,6 +299,9 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 		counts[r.mtype]++
 		if r.ambiguous {
 			nAmbiguous++
+		}
+		if r.doubt {
+			nDoubt++
 		}
 		out = append(out, r)
 	}
@@ -305,7 +321,8 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 		}
 		ref, key := c.MIMIT, c.OSM
 		add(outRow{id: "mimit:" + ref, mtype: m.mtype, lon: p.lon, lat: p.lat, mimitRef: &ref, ptags: p.tags, okey: &key,
-			dist: ptr(pyval.Round(c.Dist, 1)), score: ptr(c.Score), cands: cands, ambiguous: len(m.others) > 0})
+			dist: ptr(pyval.Round(c.Dist, 1)), score: ptr(c.Score), cands: cands, ambiguous: len(m.others) > 0,
+			doubt: outside(ref) && !Confirms(*c, cfg.NearRadiusM, cfg.MatchRadiusM)})
 	}
 	for _, ref := range mimitOrder {
 		if usedMIMIT[ref] {
@@ -324,7 +341,7 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 			cands = append(cands, candOf(o, &taken))
 		}
 		ref := ref
-		add(outRow{id: "mimit:" + ref, mtype: "mimit_only", lon: p.lon, lat: p.lat, mimitRef: &ref, ptags: p.tags, cands: cands})
+		add(outRow{id: "mimit:" + ref, mtype: "mimit_only", lon: p.lon, lat: p.lat, mimitRef: &ref, ptags: p.tags, cands: cands, doubt: outside(ref)})
 	}
 	for _, k := range osmOrder {
 		if usedOSM[k] {
@@ -337,7 +354,7 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 
 	stats := Stats{
 		"generation": gen, "model": ModelVersion, "osm_timestamp": osmTS, "built_at": pyval.IsoNow(),
-		"counts": counts, "tag_counts": tagCounts, "ambiguous": nAmbiguous,
+		"counts": counts, "tag_counts": tagCounts, "ambiguous": nAmbiguous, "position_doubt": nDoubt,
 		"mimit_total": len(mimit), "osm_total": len(osm),
 	}
 	dirtyAt, _ := pyval.Float(dirty["at"])
@@ -346,7 +363,8 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE result_in (
 			id text, match_type text, tag_status text, ambiguous boolean, lon float8, lat float8,
 			mimit_ref text, plon float8, plat float8, mimit_tags jsonb, osm_type text, osm_id bigint, osm_version integer,
-			olon float8, olat float8, osm_tags jsonb, distance_m real, score real, diff jsonb, candidates jsonb
+			olon float8, olat float8, osm_tags jsonb, distance_m real, score real, diff jsonb, candidates jsonb,
+			position_doubt boolean, town_distance_m real
 		) ON COMMIT DROP`); err != nil {
 			return err
 		}
@@ -362,26 +380,34 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (Stats, er
 				d, s := float32(*r.dist), float32(*r.score)
 				dist, score = &d, &s
 			}
+			var townDist *float32
+			if r.townDist != nil {
+				d := float32(*r.townDist)
+				townDist = &d
+			}
 			src[i] = []any{r.id, r.mtype, r.tagStatus, r.ambiguous, r.lon, r.lat, r.mimitRef, r.plon, r.plat,
 				jsonOrNil(r.ptags, r.ptags == nil), ot, oid, r.version, r.olon, r.olat,
 				jsonOrNil(r.otags, r.otags == nil), dist, score,
-				jsonOrNil(r.diff, r.diff == nil), jsonOrNil(r.cands, r.cands == nil)}
+				jsonOrNil(r.diff, r.diff == nil), jsonOrNil(r.cands, r.cands == nil),
+				r.doubt, townDist}
 		}
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"result_in"}, []string{"id", "match_type", "tag_status", "ambiguous",
 			"lon", "lat", "mimit_ref", "plon", "plat", "mimit_tags", "osm_type", "osm_id", "osm_version", "olon", "olat",
-			"osm_tags", "distance_m", "score", "diff", "candidates"}, pgx.CopyFromRows(src)); err != nil {
+			"osm_tags", "distance_m", "score", "diff", "candidates",
+			"position_doubt", "town_distance_m"}, pgx.CopyFromRows(src)); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, "DELETE FROM result"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO result (id, match_type, tag_status, ambiguous, geom, mimit_ref, mimit_geom,
-				mimit_tags, osm_type, osm_id, osm_version, osm_geom, osm_tags, distance_m, score, diff, candidates, generation)
+				mimit_tags, osm_type, osm_id, osm_version, osm_geom, osm_tags, distance_m, score, diff, candidates,
+				position_doubt, town_distance_m, generation)
 			SELECT id, match_type, tag_status, ambiguous, ST_SetSRID(ST_MakePoint(lon, lat), 4326), mimit_ref,
 				CASE WHEN plon IS NOT NULL THEN ST_SetSRID(ST_MakePoint(plon, plat), 4326) END, mimit_tags,
 				osm_type, osm_id, osm_version,
 				CASE WHEN olon IS NOT NULL THEN ST_SetSRID(ST_MakePoint(olon, olat), 4326) END, osm_tags,
-				distance_m, score, diff, candidates, $1
+				distance_m, score, diff, candidates, position_doubt, town_distance_m, $1
 			FROM result_in`, gen); err != nil {
 			return err
 		}

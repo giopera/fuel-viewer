@@ -117,13 +117,22 @@ func (s *Server) prices(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	if cached(w, r, int(pgen)) {
+	gen, err := s.generation(ctx)
+	if err != nil {
+		fail(w, r, err)
 		return
 	}
+	if cached(w, r, gen*1000003+int(pgen)) {
+		return
+	}
+	// A station whose MIMIT position is doubtful is put where OSM has it (the
+	// object with its id); without one it keeps the MIMIT position and the flag.
 	rows, err := s.pool.Query(ctx, `
-		SELECT DISTINCT ON (p.ref) p.ref, ST_X(m.geom), ST_Y(m.geom), p.price::text,
-		       extract(epoch FROM p.reported_at)::bigint, p.premium, p.fuel, m.tags->>'brand'
+		SELECT DISTINCT ON (p.ref) p.ref, ST_X(COALESCE(r.osm_geom, m.geom)), ST_Y(COALESCE(r.osm_geom, m.geom)), p.price::text,
+		       extract(epoch FROM p.reported_at)::bigint, p.premium, p.fuel, m.tags->>'brand',
+		       r.id IS NOT NULL AND r.osm_geom IS NULL
 		FROM price p JOIN mimit_station m ON m.ref = p.ref
+		LEFT JOIN result r ON r.mimit_ref = m.ref AND r.position_doubt
 		WHERE p.category = $1 AND p.is_self = $2 AND m.geom IS NOT NULL
 		ORDER BY p.ref, p.premium, p.price`, cat, service == "self")
 	if err != nil {
@@ -135,9 +144,9 @@ func (s *Server) prices(w http.ResponseWriter, r *http.Request) {
 		var ref, price, fuel string
 		var lon, lat float64
 		var t *int64
-		var prem bool
+		var prem, doubt bool
 		var brand *string
-		if err := rows.Scan(&ref, &lon, &lat, &price, &t, &prem, &fuel, &brand); err != nil {
+		if err := rows.Scan(&ref, &lon, &lat, &price, &t, &prem, &fuel, &brand, &doubt); err != nil {
 			rows.Close()
 			fail(w, r, err)
 			return
@@ -146,7 +155,7 @@ func (s *Server) prices(w http.ResponseWriter, r *http.Request) {
 		if prem {
 			special = fuel
 		}
-		out = append(out, []any{ref, pyval.Round(lon, 5), pyval.Round(lat, 5), num(price), t, brand, special})
+		out = append(out, []any{ref, pyval.Round(lon, 5), pyval.Round(lat, 5), num(price), t, brand, special, doubt})
 	}
 	if err := rows.Err(); err != nil {
 		fail(w, r, err)
@@ -160,7 +169,7 @@ func (s *Server) prices(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, r, 200, map[string]any{
 		"fuel": cat, "service": service, "extraction": state["prices_extraction"],
 		"max_age_days": s.cfg.PriceMaxAgeDays,
-		"fields":       []string{"ref", "lon", "lat", "price", "reported_at", "brand", "special"},
+		"fields":       []string{"ref", "lon", "lat", "price", "reported_at", "brand", "special", "position_doubt"},
 		"rows":         out,
 	})
 }

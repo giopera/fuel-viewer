@@ -88,6 +88,10 @@ CREATE TABLE IF NOT EXISTS result (
     candidates  jsonb,
     generation  integer NOT NULL
 );
+-- position_doubt: the MIMIT position is well outside the town of the address
+-- (town_distance_m from its border) and no OSM station confirms it.
+ALTER TABLE result ADD COLUMN IF NOT EXISTS position_doubt boolean NOT NULL DEFAULT false;
+ALTER TABLE result ADD COLUMN IF NOT EXISTS town_distance_m real;
 CREATE INDEX IF NOT EXISTS result_geom_idx ON result USING gist (geom);
 CREATE INDEX IF NOT EXISTS result_type_idx ON result (match_type);
 CREATE INDEX IF NOT EXISTS result_tag_idx ON result (tag_status);
@@ -102,4 +106,14 @@ CREATE TABLE IF NOT EXISTS street_lookup (
     candidates        jsonb NOT NULL,
     extract_timestamp timestamptz,
     checked_at        timestamptz NOT NULL DEFAULT now()
+);
+
+-- Distance of each MIMIT position from the border of the town in its address
+-- (0 inside), written by package town. Rows for another position or town than
+-- the station has now are ignored until the next check.
+CREATE TABLE IF NOT EXISTS town_check (
+    ref        text PRIMARY KEY,
+    geom       geometry(Point, 4326) NOT NULL,
+    city       text NOT NULL,
+    distance_m real NOT NULL
 );

@@ -43,7 +43,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{fields, rows}: rows are [ref, lon, lat, price, reported_at (epoch), brand, special product name or null]"
+            "description": "{fields, rows}: rows are [ref, lon, lat, price, reported_at (epoch), brand, special product name or null, position_doubt]. A station with a doubtful MIMIT position is given where OSM has it, if OSM has its id; otherwise position_doubt is true"
           }
         }
       }
@@ -128,7 +128,7 @@
         ],
         "responses": {
           "200": {
-            "description": "GeoJSON FeatureCollection"
+            "description": "GeoJSON FeatureCollection. position_doubt: the MIMIT position is well outside the town of the address and no OSM station confirms it"
           }
         }
       }
@@ -149,7 +149,7 @@
         ],
         "responses": {
           "200": {
-            "description": "GeoJSON Feature"
+            "description": "GeoJSON Feature. town_distance_m: metres from the MIMIT position to the border of the town in the address, 0 inside, null when not known"
           },
           "404": {
             "description": "not found"
