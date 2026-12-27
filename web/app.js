@@ -36,7 +36,7 @@
   const DESC = Object.fromEntries([...MATCH, ...TAGS].map(([t, , , d]) => [t, d]));
   const TAG_COLOR = Object.fromEntries(TAGS.map(([t, c]) => [t, c]));
   const OSM_TYPE = { n: "node", w: "way", r: "relation" };
-  const NUM = new Intl.NumberFormat("it-IT");
+  const NUM = new Intl.NumberFormat("it-IT", { useGrouping: "always" });
   const PCT = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 1 });
   const PCT0 = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
   const SCOPE = '<span class="lg-scope">in Italia</span>'; // a cosa si riferiscono i numeri della legenda
@@ -635,10 +635,9 @@
   }
 
   function badges(d) {
-    const badge = (color, name, desc) => `<span title="${esc(desc)}">${UI.badge(name, color)}</span>`;
-    const out = [badge(COLOR[d.match_type], NAME[d.match_type], DESC[d.match_type])];
-    if (d.tag_status) out.push(badge(TAG_COLOR[d.tag_status], NAME[d.tag_status], DESC[d.tag_status]));
-    if (d.ambiguous) out.push(badge(AMB_COLOR, "Ambiguo", AMB_DESC));
+    const out = [UI.badge(NAME[d.match_type], COLOR[d.match_type], DESC[d.match_type])];
+    if (d.tag_status) out.push(UI.badge(NAME[d.tag_status], TAG_COLOR[d.tag_status], DESC[d.tag_status]));
+    if (d.ambiguous) out.push(UI.badge("Ambiguo", AMB_COLOR, AMB_DESC));
     return out.join(" ");
   }
 
@@ -1053,6 +1052,8 @@
     try {
       const s = await (await fetch(`${API}/v1/status`)).json();
       const lagMin = s.osm?.data_timestamp ? (Date.now() - new Date(s.osm.data_timestamp)) / 60000 : Infinity;
+      noPosition = s.mimit?.no_position || 0;
+      showCompleteness();
       const errors = Object.keys(s.errors || {});
       let state, text;
       if (errors.length) { state = "bad"; text = "Problema di aggiornamento: " + errors.join(", "); }
@@ -1069,10 +1070,12 @@
     }
   }
 
-  // Quanto è completo OSM: solo nel confronto, non nei prezzi.
-  let completeness = null;
+  // Quanto è completo OSM: solo nel confronto, non nei prezzi. Gli impianti senza
+  // posizione non si possono confrontare, ma fanno parte dell'elenco MIMIT.
+  let compared = null, noPosition = 0;
   function showCompleteness() {
-    if (mode === "compare" && completeness) UI.setCompleteness(...completeness); else UI.setCompleteness(null);
+    if (mode === "compare" && compared) UI.setCompleteness(compared[0], compared[1] + noPosition, "degli impianti MIMIT è su OSM");
+    else UI.setCompleteness(null);
   }
   async function loadStats() {
     try {
@@ -1081,7 +1084,7 @@
         if (legendItems[key]) legendItems[key].querySelector(".lg-n").textContent = NUM.format(n || 0);
       };
       const found = (s.counts.ref || 0) + (s.counts.near || 0) + (s.counts.probable || 0);
-      completeness = [found, found + (s.counts.mimit_only || 0), "degli impianti MIMIT è su OSM"];
+      compared = [found, found + (s.counts.mimit_only || 0)];
       showCompleteness();
       for (const [t] of MATCH) set("m:" + t, s.counts[t]);
       if (s.tag_counts) {
