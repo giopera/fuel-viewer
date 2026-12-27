@@ -147,12 +147,15 @@ API keeps serving the last complete result meanwhile (same design as CSCS).
 
 - **Confronto OSM** (default): the CSCS comparison map, with the same features
   (match type, tag ring, ambiguity halo, arrows MIMIT → OSM, pie-chart clusters,
-  legend filters with totals, tag table with OSM wiki previews, JOSM/iD buttons to
-  add the missing tags or the whole station).
+  legend filters with totals, tag table with OSM wiki previews, iD/JOSM buttons to
+  add the missing tags or the whole station). The top of the legend shows how many
+  MIMIT stations are on OSM. A white "+" marks the stations missing from OSM. The
+  arrow of a match more than 250 m apart appears only while that station is open.
 - **Prezzi**: every station coloured from the cheapest (green) to the most expensive
   (red) for the chosen fuel and self/served, on quantiles of the recent prices; prices
   older than 30 days are grey (and can be hidden). From zoom 13 each station shows its
-  price, and the legend lists the five cheapest in view. The status card has the
+  price; where labels would overlap only the cheapest stays, with "+1" for the one it
+  replaces. The legend lists the five cheapest in view. The status card has the
   national averages and their trend.
 
 Clicking a station shows the comparison with OSM and, folded below it, the station's
@@ -161,10 +164,11 @@ prices and the price history of the chosen fuel (the other way round in the pric
 Set the API URL and the optional MapTiler key in `web/config.js` (without a key the
 official OSM vector tiles are used). Test locally with
 `python -m http.server -d web 5173` and `http://localhost:5173/?api=http://localhost:8081`.
-`?vista=prezzi` opens the price view.
+`?vista=prezzi` opens the price view, and `?r=mimit:<idImpianto>` (or `?r=osm:n123`) opens one
+station: the address of an open station can be shared.
 
 `web/ui.css` and `web/ui.js` (header, site menu, place search, status, details panel, tag tables, editor
-links) are the same files in all five map sites: charging, fuel, parking, signs and lights. The
+links) are the same files in all the map sites of giope.re. The
 `data-site` attribute of `<body>` selects the site. After a change, copy both files to the other
 repositories.
 

@@ -4,31 +4,28 @@
 .lg-item .swatch.ring { border: 3px solid; }
 .lg-item .swatch.ring.none { border-style: dashed; border-width: 2px; }
 .lg-item .swatch.halo, .pie-details .sw.halo { background: rgba(124,58,237,.15); border: 2px solid #7c3aed; }
-.lg-item .swatch.plain { background: #94a3b8; }
 .pie-details .sw.ring { border: 2px solid; }
+/* "+" bianco: impianto da aggiungere a OSM */
+.swatch.plus, .pie-details .sw.plus { background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-position: center; background-repeat: no-repeat; background-size: 8px 2px, 2px 8px; }
+.pie-details .sw.plus { background-size: 6px 2px, 2px 6px; }
 
 /* ---------- confronto tag */
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
 .chip { padding: 2px 8px; border-radius: 9px; background: #f1f5f9; font-size: 12px; }
 .chip.conflict { background: #fee2e2; color: #991b1b; }
 .chip.missing { background: #fef3c7; color: #92400e; }
-.chip.partial { background: #ffedd5; color: #9a3412; }
-.chip.fewer { background: #ede9fe; color: #5b21b6; }
 .chip.equiv { background: #e0f2fe; color: #075985; }
 .chip.same { background: #dcfce7; color: #166534; }
-.diff-table th, .diff-table td { max-width: 150px; }
+.popup .diff-table.single td:last-child { max-width: none; }
 .popup .diff-table td.st { width: 20px; padding-left: 4px; text-align: center; font-weight: 700; }
 .diff-table tr.conflict { background: #fef2f2; }
 .diff-table tr.missing { background: #fffbeb; }
 .diff-table tr.conflict td:not(.st) { font-weight: 600; }
 .diff-table tr.conflict td.st { color: #dc2626; }
 .diff-table tr.missing td.st { color: #b45309; }
-.diff-table tr.partial td.st { color: #ea580c; }
-.diff-table tr.fewer td.st { color: #7c3aed; }
 .diff-table tr.equiv td.st { color: #0284c7; }
 .diff-table tr.same td.st { color: #16a34a; }
-.diff-table :is(tr.same, tr.pun, tr.mimit, tr.info, tr.osm) :is(td, th) { color: var(--muted); }
-.diff-table .none { color: #cbd5e1; }
+.diff-table :is(tr.same, tr.mimit, tr.info, tr.osm) :is(td, th) { color: var(--muted); }
 .popup .cands { margin-top: 12px; }
 .popup .cands ul { margin: 4px 0 0; padding-left: 18px; }
 
@@ -45,18 +42,18 @@
 .cheap { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 3px 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
 .cheap:hover { background: var(--hover); }
 .cheap-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pill { display: inline-block; padding: 1px 7px; border-radius: 9px; color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 0 2px rgba(0,0,0,.5); }
+.pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---------- etichette dei prezzi sulla mappa */
-.price-label { --c: #475569; padding: 1px 6px; border-radius: 8px; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
-  white-space: nowrap; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.35); text-shadow: 0 0 2px rgba(0,0,0,.5); }
-.price-label.stale { opacity: .7; }
+.maplibregl-canvas-container { isolation: isolate; } /* le etichette stanno sopra l'anello dell'impianto aperto, ma sotto i pannelli */
+.price-label { z-index: 1; padding: 1px 6px; border: 0; border-radius: 8px; font: 700 12px/18px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums;
+  white-space: nowrap; box-shadow: 0 0 0 1px rgba(255,255,255,.7), 0 1px 3px rgba(0,0,0,.45); }
+.price-label .more { position: absolute; top: -8px; right: -9px; min-width: 17px; padding: 0 3px; border-radius: 8px; background: #18202c; color: #fff; font-size: 10.5px; line-height: 15px; text-align: center; }
 
 /* ---------- dettagli: prezzi, storico, confronto */
 .popup .h-sub { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
 .popup table.prices :is(td, th).n { text-align: right; }
 .popup table.prices tr.sel th { font-weight: 700; }
-.popup table.prices td.old .pill { opacity: .75; }
 .popup details.cmp summary .badges { display: inline-flex; margin: 0 0 0 4px; vertical-align: middle; }
 .hist { margin-top: 12px; }
 .hist-title, .nat-title { margin-bottom: 2px; font-size: 13px; font-weight: 600; }
@@ -73,13 +70,9 @@ table.nat th:first-child { text-align: left; }
 [data-theme="dark"] .chip { background: var(--raised); }
 [data-theme="dark"] .chip.conflict { background: #4a1d24; color: #fda4a4; }
 [data-theme="dark"] .chip.missing { background: #42300d; color: #fcd34d; }
-[data-theme="dark"] .chip.partial { background: #47270f; color: #fdba74; }
-[data-theme="dark"] .chip.fewer { background: #33255c; color: #c4b5fd; }
 [data-theme="dark"] .chip.equiv { background: #0f3449; color: #7dd3fc; }
 [data-theme="dark"] .chip.same { background: #143a24; color: #86efac; }
 [data-theme="dark"] .diff-table tr.conflict { background: rgba(239,68,68,.14); }
 [data-theme="dark"] .diff-table tr.missing { background: rgba(245,158,11,.1); }
 [data-theme="dark"] .diff-table tr.conflict td.st { color: #f87171; }
 [data-theme="dark"] .diff-table tr.missing td.st { color: #fbbf24; }
-[data-theme="dark"] .diff-table tr.fewer td.st { color: #a78bfa; }
-[data-theme="dark"] .diff-table .none { color: #566075; }
