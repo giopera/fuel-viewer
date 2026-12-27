@@ -25,6 +25,7 @@ import (
 	"github.com/giopera/fuel-viewer/backend/internal/osmfeed"
 	"github.com/giopera/fuel-viewer/backend/internal/pyval"
 	"github.com/giopera/fuel-viewer/backend/internal/street"
+	"github.com/giopera/fuel-viewer/backend/internal/town"
 )
 
 // Backoff delays a failing job: 60 s, 120 s, ... up to an hour.
@@ -165,6 +166,12 @@ func (w *Worker) Step(ctx context.Context) error {
 		}
 	}
 
+	if cfg.TownMarginM > 0 {
+		if err := w.towns(ctx); err != nil {
+			return err
+		}
+	}
+
 	var dirty any
 	isDirty, err := db.GetState(ctx, w.pool, "conflation.dirty", &dirty)
 	if err != nil {
@@ -194,6 +201,42 @@ func (w *Worker) Step(ctx context.Context) error {
 	}
 
 	return db.SetState(ctx, w.pool, "updater.heartbeat", pyval.IsoNow())
+}
+
+// towns keeps the check of the MIMIT positions against the municipal borders:
+// after every import and once a day (the borders hardly change). Until the
+// borders are there the comparison goes on without it.
+func (w *Worker) towns(ctx context.Context) error {
+	due, err := w.due(ctx, "towns.registered_at", w.cfg.FeedRegisterInterval)
+	if err != nil {
+		return err
+	}
+	if due && w.runJob(ctx, "towns_feed", func() error { _, err := osmfeed.RegisterTowns(ctx, w.cfg); return err }) {
+		if err := db.SetState(ctx, w.pool, "towns.registered_at", pyval.Epoch()); err != nil {
+			return err
+		}
+	}
+	state, err := db.GetMap(ctx, w.pool, "towns")
+	if err != nil {
+		return err
+	}
+	imported, err := db.GetMap(ctx, w.pool, "mimit")
+	if err != nil {
+		return err
+	}
+	since := age(state["at"])
+	if since < time.Duration(w.cfg.TownCheckInterval)*time.Second && since <= age(imported["imported_at"]) {
+		return nil
+	}
+	w.runJob(ctx, "towns", func() error {
+		ready, err := osmfeed.TownsReady(ctx, w.cfg, w.pool)
+		if err != nil || !ready {
+			return err
+		}
+		_, err = town.Run(ctx, w.cfg, w.pool)
+		return err
+	})
+	return nil
 }
 
 // Loop runs Step every 15 seconds until ctx is cancelled. Database errors are

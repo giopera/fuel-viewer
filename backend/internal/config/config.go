@@ -25,6 +25,7 @@ type Config struct {
 	UpdaterURL           string
 	UpdaterToken         string
 	OSMFeedName          string
+	OSMTownFeedName      string // municipal borders, to check the MIMIT positions
 	FeedRegisterInterval int
 	// Street names: DUG completed from the OSM streets near each station
 	// (the updater's POST /v1/nearby). StreetLookup=false turns it off.
@@ -34,8 +35,12 @@ type Config struct {
 	StreetCheckInterval int
 
 	// Conflation
-	MatchRadiusM        float64
-	NearRadiusM         float64
+	MatchRadiusM float64
+	NearRadiusM  float64
+	// A MIMIT position farther than this from the border of the town in its
+	// address is doubtful (0 turns the check off).
+	TownMarginM         float64
+	TownCheckInterval   int
 	ConflateMinInterval int
 	ExportsKeep         int
 
@@ -90,6 +95,7 @@ func Load() *Config {
 		UpdaterURL:           env("UPDATER_URL", "http://osm-updater:8000"),
 		UpdaterToken:         env("UPDATER_TOKEN", ""),
 		OSMFeedName:          env("OSM_FEED_NAME", "fscs_fuel"),
+		OSMTownFeedName:      env("OSM_TOWN_FEED_NAME", "fscs_towns"),
 		FeedRegisterInterval: envInt("FEED_REGISTER_INTERVAL", 3600),
 		StreetLookup:         env("STREET_LOOKUP", "true") == "true",
 		StreetRadiusM:        envFloat("STREET_RADIUS_M", 150),
@@ -98,6 +104,8 @@ func Load() *Config {
 
 		MatchRadiusM:        envFloat("MATCH_RADIUS_M", 250),
 		NearRadiusM:         envFloat("NEAR_RADIUS_M", 75),
+		TownMarginM:         envFloat("TOWN_MARGIN_M", 1000),
+		TownCheckInterval:   envInt("TOWN_CHECK_INTERVAL", 86400),
 		ConflateMinInterval: envInt("CONFLATE_MIN_INTERVAL", 180),
 		ExportsKeep:         envInt("EXPORTS_KEEP", 14),
 

@@ -32,11 +32,36 @@ import (
 
 var Filters = []string{"nwr/amenity=fuel"}
 
+// TownFilters select the borders of the municipalities (comuni).
+var TownFilters = []string{"r/admin_level=8"}
+
 // Register creates (or confirms) the subscription with the updater's control
 // API. Idempotent.
 func Register(ctx context.Context, cfg *config.Config) (map[string]any, error) {
-	body, _ := json.Marshal(map[string]any{"filters": Filters, "description": "FSCS: OSM fuel stations compared with the MIMIT fuel price open data"})
-	u := strings.TrimRight(cfg.UpdaterURL, "/") + "/v1/subscriptions/" + cfg.OSMFeedName
+	return register(ctx, cfg, cfg.OSMFeedName, map[string]any{"filters": Filters,
+		"description": "FSCS: OSM fuel stations compared with the MIMIT fuel price open data"})
+}
+
+// RegisterTowns does the same for the municipal borders, which package town
+// compares with the MIMIT positions.
+func RegisterTowns(ctx context.Context, cfg *config.Config) (map[string]any, error) {
+	return register(ctx, cfg, cfg.OSMTownFeedName, map[string]any{"filters": TownFilters, "areas": true,
+		"description": "FSCS: municipal borders, to find MIMIT positions in the wrong town"})
+}
+
+// TownsReady reports whether the municipal borders are complete.
+func TownsReady(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (bool, error) {
+	var ready bool
+	err := pool.QueryRow(ctx, "SELECT status = 'ready' FROM osmu.subscription WHERE name = $1", cfg.OSMTownFeedName).Scan(&ready)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return ready, err
+}
+
+func register(ctx context.Context, cfg *config.Config, name string, subscription map[string]any) (map[string]any, error) {
+	body, _ := json.Marshal(subscription)
+	u := strings.TrimRight(cfg.UpdaterURL, "/") + "/v1/subscriptions/" + name
 	req, err := http.NewRequestWithContext(ctx, "PUT", u, bytes.NewReader(body))
 	if err != nil {
 		return nil, err

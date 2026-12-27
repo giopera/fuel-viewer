@@ -6,6 +6,7 @@
 //	fscs worker mimit                   download and import the MIMIT files now
 //	fscs worker osm-feed                register the OSM feed again and show its state
 //	fscs worker streets                 look up the street names now
+//	fscs worker towns                   check the MIMIT positions against the municipal borders now
 //	fscs worker conflate|export         rebuild the comparison / write a PBF snapshot now
 //	fscs import STATIONS.csv PRICES.csv import local copies of the MIMIT files
 //	fscs healthcheck                    exit 0 if the local API answers /healthz
@@ -32,10 +33,11 @@ import (
 	"github.com/giopera/fuel-viewer/backend/internal/mimit"
 	"github.com/giopera/fuel-viewer/backend/internal/osmfeed"
 	"github.com/giopera/fuel-viewer/backend/internal/street"
+	"github.com/giopera/fuel-viewer/backend/internal/town"
 	"github.com/giopera/fuel-viewer/backend/internal/worker"
 )
 
-const usage = `usage: fscs serve | fscs worker [--once] [loop|mimit|osm-feed|streets|conflate|export] | fscs import STATIONS.csv PRICES.csv | fscs healthcheck`
+const usage = `usage: fscs serve | fscs worker [--once] [loop|mimit|osm-feed|streets|towns|conflate|export] | fscs import STATIONS.csv PRICES.csv | fscs healthcheck`
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
@@ -123,7 +125,7 @@ func runWorker(ctx context.Context, args []string) error {
 		switch a {
 		case "--once":
 			once = true
-		case "loop", "mimit", "osm-feed", "streets", "conflate", "export":
+		case "loop", "mimit", "osm-feed", "streets", "towns", "conflate", "export":
 			cmd = a
 		default:
 			return fmt.Errorf("unknown worker argument %q\n%s", a, usage)
@@ -148,6 +150,18 @@ func runWorker(ctx context.Context, args []string) error {
 	case "streets":
 		n, err := street.Run(ctx, cfg, pool)
 		fmt.Println(n, "stations looked up")
+		return err
+	case "towns":
+		if _, err := osmfeed.RegisterTowns(ctx, cfg); err != nil {
+			return err
+		}
+		ready, err := osmfeed.TownsReady(ctx, cfg, pool)
+		if err != nil || !ready {
+			fmt.Println("municipal borders ready:", ready)
+			return err
+		}
+		n, err := town.Run(ctx, cfg, pool)
+		fmt.Println(n, "stations checked")
 		return err
 	case "osm-feed":
 		sub, err := osmfeed.Register(ctx, cfg)

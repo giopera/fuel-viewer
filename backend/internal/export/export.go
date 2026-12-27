@@ -155,7 +155,7 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (string, e
 		return "", err
 	}
 	rows, err := pool.Query(ctx, `SELECT id, match_type, ST_X(geom), ST_Y(geom), mimit_ref, mimit_tags, osm_type::text, osm_id,
-			osm_version, ST_X(osm_geom), ST_Y(osm_geom), osm_tags, distance_m, score, tag_status, ambiguous
+			osm_version, ST_X(osm_geom), ST_Y(osm_geom), osm_tags, distance_m, score, tag_status, ambiguous, position_doubt
 		FROM result ORDER BY id`)
 	if err != nil {
 		return "", err
@@ -172,10 +172,10 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (string, e
 			over              *int32
 			olon, olat        *float64
 			dist, score       *float32
-			amb               bool
+			amb, doubt        bool
 		)
 		if err := rows.Scan(&id, &mtype, &lon, &lat, &pref, &ptags, &ot, &oid, &over, &olon, &olat, &otags,
-			&dist, &score, &tstatus, &amb); err != nil {
+			&dist, &score, &tstatus, &amb, &doubt); err != nil {
 			return "", err
 		}
 		nid--
@@ -188,6 +188,9 @@ func Run(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (string, e
 		}
 		if amb {
 			t.set("match:ambiguous", "yes")
+		}
+		if doubt {
+			t.set("match:position_doubt", "yes")
 		}
 		if err := prefixed(t, "mimit", ptags); err != nil {
 			return "", err

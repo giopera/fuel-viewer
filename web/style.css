@@ -1,13 +1,10 @@
 /* Stili del solo sito; quelli comuni sono in ui.css. */
 
 /* ---------- legenda: simboli */
-.lg-item .swatch.ring { border: 3px solid; }
-.lg-item .swatch.ring.none { border-style: dashed; border-width: 2px; }
 .lg-item .swatch.halo, .pie-details .sw.halo { background: rgba(124,58,237,.15); border: 2px solid #7c3aed; }
-.pie-details .sw.ring { border: 2px solid; }
-/* "+" bianco: impianto da aggiungere a OSM */
-.swatch.plus, .pie-details .sw.plus { background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-position: center; background-repeat: no-repeat; background-size: 8px 2px, 2px 8px; }
-.pie-details .sw.plus { background-size: 6px 2px, 2px 6px; }
+/* prezzi: impianti in posizione dubbia, cerchio vuoto come sulla mappa */
+.doubt-note { display: flex; align-items: center; gap: 10px; padding: 3px 8px; color: var(--muted); font-size: 12.5px; }
+.doubt-note .swatch { width: 14px; height: 14px; flex: none; border: 3px solid #6b7280; border-radius: 50%; background: #fff; }
 
 /* ---------- confronto tag */
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
@@ -17,7 +14,7 @@
 .chip.equiv { background: #e0f2fe; color: #075985; }
 .chip.same { background: #dcfce7; color: #166534; }
 .popup .diff-table.single td:last-child { max-width: none; }
-.popup .diff-table td.st { width: 20px; padding-left: 4px; text-align: center; font-weight: 700; }
+.popup .diff-table td.st { width: 20px; text-align: center; font-weight: 700; }
 .diff-table tr.conflict { background: #fef2f2; }
 .diff-table tr.missing { background: #fffbeb; }
 .diff-table tr.conflict td:not(.st) { font-weight: 600; }
@@ -51,6 +48,7 @@
 .price-label .more { position: absolute; top: -8px; right: -9px; min-width: 17px; padding: 0 3px; border-radius: 8px; background: #18202c; color: #fff; font-size: 10.5px; line-height: 15px; text-align: center; }
 
 /* ---------- dettagli: prezzi, storico, confronto */
+.popup .doubt { margin: 10px 0 4px; padding: 8px 10px; border-left: 4px solid #c2410c; border-radius: 6px; background: #ffedd5; color: #7c2d12; }
 .popup .h-sub { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
 .popup table.prices :is(td, th).n { text-align: right; }
 .popup table.prices tr.sel th { font-weight: 700; }
@@ -68,6 +66,7 @@ table.nat th:first-child { text-align: left; }
 
 /* ---------- tema scuro */
 [data-theme="dark"] .chip { background: var(--raised); }
+[data-theme="dark"] .popup .doubt { background: #43200f; color: #fdba74; }
 [data-theme="dark"] .chip.conflict { background: #4a1d24; color: #fda4a4; }
 [data-theme="dark"] .chip.missing { background: #42300d; color: #fcd34d; }
 [data-theme="dark"] .chip.equiv { background: #0f3449; color: #7dd3fc; }

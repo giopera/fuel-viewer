@@ -18,6 +18,10 @@
 //	conflict   at least one tag is present on both sides with different values.
 //
 // ambiguous is a flag: another OSM object is an almost equally good candidate.
+//
+// position doubt is another: the MIMIT position is well outside the town of the
+// station's address (package town) and no OSM station confirms it. Such a
+// position must not be used to add the station to OSM.
 package conflate
 
 import (
@@ -39,7 +43,7 @@ const RefKey = "ref:mise"
 
 // ModelVersion: bump when the meaning of the result table changes; the worker
 // then rebuilds the comparison on start-up instead of waiting for new data.
-const ModelVersion = 1
+const ModelVersion = 2
 
 // RefIDs splits a ref:mise value ("1234" or "1234;5678") into ids without
 // leading zeros.
@@ -315,6 +319,25 @@ func ScorePair(dist float64, brand *float64, ref bool, radius float64) float64 {
 		s += 0.3 * *brand
 	}
 	return pyval.Round(s, 4)
+}
+
+// SamePlaceM: an OSM station this close is the one at the MIMIT position,
+// whatever its brand.
+const SamePlaceM = 25
+
+// Confirms reports whether the OSM object of a pair shows that the MIMIT
+// position is right: it carries the station's id there, it has the same brand
+// within the near radius, or it is at the very same place.
+func Confirms(c Cand, near, match float64) bool {
+	switch {
+	case c.Ref:
+		return c.Dist <= match
+	case c.Brand != nil && *c.Brand >= 0.5:
+		return c.Dist <= near
+	case c.Brand != nil && *c.Brand == 0:
+		return c.Dist <= SamePlaceM/2
+	}
+	return c.Dist <= SamePlaceM
 }
 
 // Classify returns the match type, or "" if the candidate is not a match.
