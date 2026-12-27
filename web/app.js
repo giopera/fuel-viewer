@@ -94,8 +94,8 @@
     parent.append(btn);
     return btn;
   }
-  function legendFilters(title, ring, prefix, items) {
-    const box = UI.legendGroup(title, { ring, scope: "in Italia", parent: legendEl });
+  function legendFilters(title, ring, prefix, items, scope) {
+    const box = UI.legendGroup(title, { ring, scope, parent: legendEl });
     for (const [t, , name, desc] of items) {
       const key = prefix + t;
       legendItems[key] = legendItem(box, TODO.has(t) ? "lg-item act" : "lg-item", SYMBOL[t], name, desc, (btn) => {
@@ -136,7 +136,7 @@
   let mode = VISTA[params.get("vista")] || (localStorage.getItem("fv-mode") === "prices" ? "prices" : "compare");
   updateFilteredBadge();
 
-  legendFilters("Abbinamento", "anello esterno", "m:", MATCH);
+  legendFilters("Abbinamento", "anello esterno", "m:", MATCH, "in Italia");
   legendFilters("Tag", "anello medio", "t:", TAGS);
   addAmbiguousSwitch();
 
@@ -734,7 +734,7 @@
        · ${NUM.format(c.distance_m)} m${c.brand ? ` · ${esc(c.brand)}` : ""}${c.taken ? " · già abbinato a un altro impianto" : ""}</li>`).join("");
     const candTitle = data.ambiguous ? "Altri candidati OSM altrettanto plausibili" : "Oggetti OSM più vicini";
     const title = all.brand || otags.brand || otags.name || "Distributore";
-    const sub = mim ? [all.name, all["@tipo"] === "Autostradale" ? "Autostradale" : null].filter(Boolean).join(" · ") : "";
+    const sub = mim ? [all.name !== title && all.name, all["@tipo"] === "Autostradale" ? "Autostradale" : null].filter(Boolean).join(" · ") : "";
     const where = mim ? [address(all), [all["addr:postcode"], all["addr:city"], all["addr:province"] && `(${all["addr:province"]})`].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
     const comparison = `${mode === "compare" ? `<div class="badges">${badges(data)}</div>` : ""}
       <div>${data.position_doubt && !osm ? "Nessun oggetto OSM con il suo codice" : DESC[data.match_type]}${data.distance_m != null ? ` · <b>${NUM.format(data.distance_m)} m</b> di distanza` : ""}</div>
@@ -1109,7 +1109,7 @@
         sub: `${fmtPrice(p.price)} €${p.special ? ` · ${p.special}` : ""}${p.stale ? " · prezzo vecchio" : ""}${doubtText(p.doubt)}` };
     });
   }
-  UI.setObjects({ title: "Impianti Nella Vista", rows: () => (mode === "prices" ? priceRows() : compareRows()), open: (row) => openPopup(row.id, row.at) });
+  UI.setObjects({ title: "Impianti nella vista", rows: () => (mode === "prices" ? priceRows() : compareRows()), open: (row) => openPopup(row.id, row.at) });
 
   // ---------------------------------------------------------------- stato e totali
   const fmtDate = (s) => (s ? DATE_FMT.format(new Date(s)) : "sconosciuto");
