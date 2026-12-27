@@ -3,12 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Carburanti (FSCS) · Distributori, prezzi e OpenStreetMap</title>
+  <title>Carburanti: quali distributori mancano su OSM</title>
   <meta name="description" content="Confronto tra i distributori di carburante del MIMIT e OpenStreetMap, con i prezzi di ogni impianto.">
   <script>/* Tema scelto su un sito di giope.re, altrimenti quello del sistema (vedi ui.js). */
     document.documentElement.dataset.theme = (document.cookie.match(/(?:^|; )giope_theme=(light|dark)/) || [])[1]
       || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:site_name" content="giope.re">
+  <meta property="og:title" content="Carburanti: quali distributori mancano su OSM">
+  <meta property="og:description" content="Confronto tra i distributori di carburante del MIMIT e OpenStreetMap, con i prezzi di ogni impianto.">
+  <meta property="og:url" content="https://fuel.giope.re/">
+  <meta property="og:image" content="https://fuel.giope.re/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mappa d'Italia con i distributori di carburante trovati e mancanti su OpenStreetMap">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://api.maptiler.com" crossorigin>
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -48,7 +60,7 @@
     </div>
   </aside>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="vendor/maplibre-gl.js"></script>
   <script src="ui.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
