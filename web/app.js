@@ -22,16 +22,15 @@
     ["osm_only", "#64748b", "Solo OSM", "Su OpenStreetMap, senza un impianto attivo MIMIT vicino"],
   ];
   const TAGS = [
-    ["ok", "#ffffff", "Tag Coerenti", "Nessuna differenza, o solo valori equivalenti"],
+    ["ok", "#4ade80", "Tag Coerenti", "Nessuna differenza, o solo valori equivalenti"],
     ["missing", "#f59e0b", "Tag Mancanti Su OSM", "OSM non ha alcuni tag ricavati dai dati MIMIT"],
     ["conflict", "#e11d48", "Tag In Conflitto", "Valori diversi: marchio, codice ref:mise (spesso un codice vecchio) o carburanti"],
     ["none", "#cbd5e1", "Senza Confronto", "Solo MIMIT o solo OSM: niente da confrontare"],
   ];
-  const AMB = [
-    ["1", "#7c3aed", "Ambiguo", "Altri oggetti OSM vicini sono candidati altrettanto plausibili"],
-    ["0", "#94a3b8", "Univoco", "Un solo candidato plausibile"],
-  ];
   const AMB_COLOR = "#7c3aed";
+  const AMB_DESC = "Altri oggetti OSM vicini sono candidati altrettanto plausibili";
+  // Categorie su cui c'è da lavorare: in evidenza nella legenda.
+  const TODO = new Set(["mimit_only", "missing", "conflict"]);
   const COLOR = Object.fromEntries(MATCH.map(([t, c]) => [t, c]));
   const NAME = Object.fromEntries([...MATCH, ...TAGS].map(([t, , n]) => [t, n]));
   const DESC = Object.fromEntries([...MATCH, ...TAGS].map(([t, , , d]) => [t, d]));
@@ -39,15 +38,20 @@
   const OSM_TYPE = { n: "node", w: "way", r: "relation" };
   const NUM = new Intl.NumberFormat("it-IT");
   const PCT = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 1 });
+  const PCT0 = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
+  const SCOPE = '<span class="lg-scope">in Italia</span>'; // a cosa si riferiscono i numeri della legenda
+  const PLUS = (t) => (t === "mimit_only" ? " plus" : ""); // "+": da aggiungere a OSM, si riconosce anche senza i colori
   const DATE_FMT = new Intl.DateTimeFormat("it-IT", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome" });
   const DAY_FMT = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+  const paint = (color) => `background:${color};color:${UI.textOn(color)}`; // sfondo con testo leggibile
   const EUR = new Intl.NumberFormat("it-IT", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   // Filtri: chiavi "m:<abbinamento>", "t:<tag>", "a:<0|1>". Una stazione è visibile
-  // se tutte le sue categorie sono attive.
-  const ALL_KEYS = [...MATCH.map(([t]) => "m:" + t), ...TAGS.map(([t]) => "t:" + t), ...AMB.map(([t]) => "a:" + t)];
+  // se tutte le sue categorie sono attive. "Solo Ambigui" spegne "a:0".
+  const ALL_KEYS = [...MATCH.map(([t]) => "m:" + t), ...TAGS.map(([t]) => "t:" + t), "a:1", "a:0"];
   const saved = JSON.parse(localStorage.getItem("fv-filters") || "null");
   const enabled = new Set((saved || ALL_KEYS).filter((k) => ALL_KEYS.includes(k)));
+  enabled.add("a:1");
   const passes = (m, t, a) => enabled.has("m:" + m) && enabled.has("t:" + (t || "none")) && enabled.has("a:" + (a ? 1 : 0));
 
   // Compatibilità con la versione precedente dell'API (categorie uniche).
@@ -71,33 +75,52 @@
   // Al passaggio del mouse: descrizione e totale in Italia.
   const legendEl = document.getElementById("legend-compare");
   const legendItems = {};
+  const saveFilters = () => localStorage.setItem("fv-filters", JSON.stringify([...enabled]));
   function legendGroup(title, prefix, items, swatch) {
     const h = document.createElement("div");
     h.className = "lg-title";
-    h.textContent = title;
+    h.innerHTML = title;
     legendEl.appendChild(h);
     for (const [t, color, name, desc] of items) {
       const key = prefix + t;
       const btn = document.createElement("button");
-      btn.className = "lg-item";
+      btn.className = TODO.has(t) ? "lg-item act" : "lg-item";
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(enabled.has(key)));
       btn.innerHTML = `${swatch(t, color)}<span class="name">${name}</span><span class="lg-n"></span><span class="tip">${desc}</span>`;
       btn.addEventListener("click", () => {
         enabled.has(key) ? enabled.delete(key) : enabled.add(key);
         btn.setAttribute("aria-pressed", String(enabled.has(key)));
-        localStorage.setItem("fv-filters", JSON.stringify([...enabled]));
+        saveFilters();
         render(); // i filtri lavorano sui dati già scaricati: nessuna nuova richiesta
       });
       legendItems[key] = btn;
       legendEl.appendChild(btn);
     }
   }
+  // Quasi tutti gli impianti hanno un solo candidato: basta un interruttore.
+  const ambSwitch = document.createElement("button");
+  function addAmbiguousSwitch() {
+    ambSwitch.className = "lg-item lg-switch";
+    ambSwitch.type = "button";
+    ambSwitch.setAttribute("role", "switch");
+    ambSwitch.innerHTML = `<span class="swatch halo"></span><span class="name">Solo Ambigui</span><span class="lg-n"></span><span class="tip">Mostra solo gli impianti con più di un candidato: ${AMB_DESC.toLowerCase()}</span>`;
+    ambSwitch.setAttribute("aria-checked", String(!enabled.has("a:0")));
+    ambSwitch.addEventListener("click", () => {
+      enabled.has("a:0") ? enabled.delete("a:0") : enabled.add("a:0");
+      ambSwitch.setAttribute("aria-checked", String(!enabled.has("a:0")));
+      saveFilters();
+      render();
+    });
+    legendItems["a:1"] = ambSwitch;
+    legendEl.appendChild(ambSwitch);
+  }
   // I totali in Italia sono accanto a ogni voce.
   const filtersActive = () => !ALL_KEYS.every((k) => enabled.has(k));
   function showAll() {
     ALL_KEYS.forEach((k) => enabled.add(k));
-    Object.values(legendItems).forEach((b) => b.setAttribute("aria-pressed", "true"));
+    Object.values(legendItems).forEach((b) => b !== ambSwitch && b.setAttribute("aria-pressed", "true"));
+    ambSwitch.setAttribute("aria-checked", "false");
     localStorage.removeItem("fv-filters");
     updateFilteredBadge();
     render();
@@ -111,14 +134,15 @@
   let mode = VISTA[params.get("vista")] || (localStorage.getItem("fv-mode") === "prices" ? "prices" : "compare");
   updateFilteredBadge();
 
-  legendGroup("Abbinamento", "m:", MATCH, (t, c) => `<span class="swatch" style="background:${c}"></span>`);
+  legendGroup(`Abbinamento${SCOPE}`, "m:", MATCH, (t, c) => `<span class="swatch${PLUS(t)}" style="background-color:${c}"></span>`);
   legendGroup("Tag", "t:", TAGS, (t, c) =>
-    `<span class="swatch ring${t === "none" ? " none" : ""}" style="border-color:${t === "ok" ? "#4ade80" : c}"></span>`);
-  legendGroup("Candidati", "a:", AMB, (t, c) => `<span class="swatch ${t === "1" ? "halo" : "plain"}"></span>`);
+    `<span class="swatch ring${t === "none" ? " none" : ""}" style="border-color:${c}"></span>`);
+  addAmbiguousSwitch();
 
   document.getElementById("dump").href = `${API}/v1/dumps/latest.osm.pbf`;
 
   // ---------------------------------------------------------------- mappa
+  const hadPosition = location.hash.length > 1; // l'indirizzo contiene già la zona da mostrare
   const map = UI.createMap(cfg);
 
   const empty = { type: "FeatureCollection", features: [] };
@@ -143,9 +167,21 @@
     return g.getImageData(0, 0, w, h);
   }
 
+  // "+" bianco sugli impianti che mancano su OSM: 8 px CSS a icon-size 1.
+  function plusImage() {
+    const size = 8 * ARROW.ratio, w = 2 * ARROW.ratio, c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect((size - w) / 2, 0, w, size);
+    g.fillRect(0, (size - w) / 2, size, w);
+    return g.getImageData(0, 0, size, size);
+  }
+
   // Disegnate quando servono, anche dopo un cambio della mappa di base.
   const ARROWS = Object.fromEntries([...MATCH, ["alt", AMB_COLOR]].map(([t, color]) => ["arrow-" + t, color]));
   map.on("styleimagemissing", ({ id }) => {
+    if (id === "plus" && !map.hasImage(id)) map.addImage(id, plusImage(), { pixelRatio: ARROW.ratio });
     if (ARROWS[id] && !map.hasImage(id)) map.addImage(id, arrowImage(ARROWS[id]), { pixelRatio: ARROW.ratio });
   });
 
@@ -180,12 +216,16 @@
                "circle-color": "rgba(124,58,237,0.12)", "circle-stroke-width": 2, "circle-stroke-color": AMB_COLOR } });
     // Impianto (posizione MIMIT, o OSM per "Solo OSM"): colore = abbinamento, anello = stato dei tag.
     map.addLayer({ id: "stations", type: "circle", source: "stations",
+      layout: { "circle-sort-key": ["case", ["==", ["get", "match_type"], "mimit_only"], 1, 0] }, // sotto il loro "+"
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 5, 13, 7, 17, 10],
         "circle-color": colorExpr,
-        "circle-stroke-width": ["match", ["get", "tag_status"], ["missing", "conflict"], 3, 1.5],
-        "circle-stroke-color": ["match", ["get", "tag_status"], "missing", TAG_COLOR.missing, "conflict", TAG_COLOR.conflict, "#fff"],
+        "circle-stroke-width": ["match", ["get", "tag_status"], ["ok", "missing", "conflict"], 3, 1.5],
+        "circle-stroke-color": ["match", ["get", "tag_status"], "ok", TAG_COLOR.ok, "missing", TAG_COLOR.missing, "conflict", TAG_COLOR.conflict, "#fff"],
       } });
+    map.addLayer({ id: "plus", type: "symbol", source: "stations", filter: ["==", ["get", "match_type"], "mimit_only"],
+      layout: { "icon-image": "plus", "icon-allow-overlap": true, "icon-ignore-placement": true,
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.75, 13, 1, 17, 1.4] } });
 
     for (const layer of ["stations", "osmpos"]) {
       map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
@@ -200,6 +240,7 @@
     });
     map.on("moveend", update);
     setMode(mode);
+    if (/^(mimit:\d+|osm:[nwr]\d+)$/.test(UI.linkedId || "")) openPopup(UI.linkedId); // impianto condiviso
   });
 
   // ---------------------------------------------------------------- dati per tile
@@ -304,15 +345,31 @@
     return (Math.atan2(pb.x - pa.x, -(pb.y - pa.y)) * 180) / Math.PI;
   }
 
-  function addLink(out, id, mtype, from, to, alt) {
+  // Le corrispondenze lontane (per codice, a qualsiasi distanza) attraverserebbero tutta la
+  // città con gli estremi fuori dalla vista: la loro linea si vede solo per l'impianto aperto.
+  const FAR_M = 250;
+  let selected = null; // dettagli dell'impianto aperto
+  function addLine(out, id, mtype, from, to, alt) {
     const props = { id, match_type: mtype, alt };
     out.links.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: [from, to] } });
-    out.osmpos.push(UI.withPoint({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: to } }));
     // l0: lunghezza della linea in pixel a zoom 0 (mondo di 512 px), per nascondere la punta se non ci sta.
     const pa = maplibregl.MercatorCoordinate.fromLngLat(from), pb = maplibregl.MercatorCoordinate.fromLngLat(to);
     const l0 = Math.hypot(pb.x - pa.x, pb.y - pa.y) * 512;
     out.arrows.push({ type: "Feature", properties: { ...props, rot: bearing(from, to) - 90, l0 },
       geometry: { type: "Point", coordinates: to } });
+  }
+  // Tutti i collegamenti di un impianto; keep(distanza) sceglie quali linee disegnare.
+  function addLinks(out, p, keep, nodes) {
+    if (!p.mimit) return;
+    const from = [p.mimit.lon, p.mimit.lat];
+    const add = (o, alt, distance) => {
+      const to = [o.lon, o.lat];
+      if (keep(distance)) addLine(out, p.id, p.match_type, from, to, alt);
+      if (nodes) out.osmpos.push(UI.withPoint({ type: "Feature", properties: { id: p.id, match_type: p.match_type, alt }, geometry: { type: "Point", coordinates: to } }));
+    };
+    if (p.osm) add(p.osm, false, p.distance_m);
+    // Stazione ambigua: una freccia verso ogni altro candidato OSM.
+    if (p.ambiguous) for (const c of p.candidates || []) add(c, true, c.distance_m);
   }
 
   function render() {
@@ -334,13 +391,10 @@
         if (seen.has(p.id) || !passes(p.match_type, p.tag_status, p.ambiguous)) continue;
         seen.add(p.id);
         points.push(UI.withPoint(f));
-        if (!p.mimit) continue;
-        const from = [p.mimit.lon, p.mimit.lat];
-        if (p.osm) addLink(out, p.id, p.match_type, from, [p.osm.lon, p.osm.lat], false);
-        // Stazione ambigua: una freccia verso ogni altro candidato OSM.
-        if (p.ambiguous) for (const c of p.candidates || []) addLink(out, p.id, p.match_type, from, [c.lon, c.lat], true);
+        addLinks(out, p, (m) => !(m > FAR_M), true);
       }
     }
+    if (selected) addLinks(out, selected, (m) => m > FAR_M, false);
     map.getSource("stations").setData({ type: "FeatureCollection", features: points });
     for (const k of ["links", "arrows", "osmpos"]) map.getSource(k).setData({ type: "FeatureCollection", features: out[k] });
     renderClusters(clusters);
@@ -401,6 +455,7 @@
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         hoverPopup?.remove();
+        if (e.detail === 0) map.getCanvas().focus(); // da tastiera: il pulsante sta per sparire
         map.easeTo({ center, zoom: Math.min(map.getZoom() + 2, 16) });
       });
       el.addEventListener("pointerenter", (e) => {
@@ -411,6 +466,9 @@
       });
       el.addEventListener("pointerleave", () => { hoverPopup?.remove(); hoverPopup = null; });
       markers.set(sig, new maplibregl.Marker({ element: el }).setLngLat(center).addTo(map));
+      // Dopo addTo, che scrive "Map marker".
+      const absent = c.counts.mimit_only || 0;
+      el.setAttribute("aria-label", `${NUM.format(total)} impianti, ${PCT0.format(absent / total)} solo MIMIT. Ingrandisci`);
     }
     for (const [sig, m] of markers) {
       if (!keep.has(sig)) { m.remove(); markers.delete(sig); }
@@ -419,7 +477,7 @@
 
   // Grafico ad anelli concentrici con il totale al centro:
   //  esterno = abbinamento, centrale = stato dei tag, interno = stazioni ambigue.
-  const PIE_TAG_COLOR = { ok: "#4ade80", missing: TAG_COLOR.missing, conflict: TAG_COLOR.conflict, none: "var(--line)" };
+  const PIE_TAG_COLOR = { ok: TAG_COLOR.ok, missing: TAG_COLOR.missing, conflict: TAG_COLOR.conflict, none: "var(--line)" };
   function ring(r, outer, inner, parts, total) {
     let angle = -Math.PI / 2, out = "";
     const p = (rad, a) => `${(r + rad * Math.cos(a)).toFixed(2)} ${(r + rad * Math.sin(a)).toFixed(2)}`;
@@ -446,9 +504,10 @@
       + `<circle cx="${r}" cy="${r}" r="${(r2 + r3) / 2}" class="track" stroke-width="${r2 - r3}"/>`
       + ring(r, r2, r3, [[AMB_COLOR, amb]], total);
     const size = r * 2;
-    const el = document.createElement("div");
+    const el = document.createElement("button");
+    el.type = "button";
     el.className = "pie";
-    el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    el.innerHTML = `<svg width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 ${size} ${size}">
       <circle cx="${r}" cy="${r}" r="${r}" class="bg"/>${paths}
       <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${Math.max(10, Math.round(r3 * 0.68))}">${NUM.format(total)}</text></svg>`;
     return el;
@@ -457,7 +516,7 @@
   function pieDetails(counts, tags, amb, total) {
     const row = (sw, name, n) => `<tr><td>${sw}${name}</td><td class="n">${PCT.format(n / total)}</td><td class="n">${NUM.format(n)}</td></tr>`;
     const m = counts.slice().sort((a, b) => b[1] - a[1])
-      .map(([t, n]) => row(`<span class="sw" style="background:${COLOR[t]}"></span>`, NAME[t], n)).join("");
+      .map(([t, n]) => row(`<span class="sw${PLUS(t)}" style="background-color:${COLOR[t]}"></span>`, NAME[t], n)).join("");
     const t = TAGS.filter(([k]) => tags[k])
       .map(([k]) => row(`<span class="sw ring" style="border-color:${PIE_TAG_COLOR[k]}"></span>`, NAME[k], tags[k])).join("");
     const a = amb ? row(`<span class="sw halo"></span>`, "Ambiguo", amb) : "";
@@ -536,18 +595,19 @@
   // in conflitto, mancante su OSM, equivalente, uguale.
   const STATES = {
     conflict: { icon: "≠", label: "In conflitto", order: 0 },
-    missing: { icon: "+", label: "Manca su OSM", order: 1 },
-    partial: { icon: "◐", label: "In parte su OSM", order: 2 },
-    fewer: { icon: "≤", label: "Meno nel PUN (compatibile)", order: 3 },
-    equiv: { icon: "≈", label: "Equivalente", order: 4 },
-    same: { icon: "✓", label: "Uguale", order: 5 },
-    osm: { icon: "·", label: "Solo su OSM", order: 6 },
-    mimit: { icon: "·", label: "Solo nei dati MIMIT", order: 7 },
-    info: { icon: "·", label: "Non confrontato (nome e gestore MIMIT non sono quelli usati su OSM)", order: 8 },
+    missing: { icon: "+", label: "Manca su OSM", many: "mancano su OSM", order: 1 },
+    equiv: { icon: "≈", label: "Equivalente", many: "equivalenti", order: 2 },
+    same: { icon: "✓", label: "Uguale", many: "uguali", order: 3 },
+    osm: { icon: "·", label: "Solo su OSM", order: 4 },
+    mimit: { icon: "·", label: "Solo nei dati MIMIT", order: 5 },
+    info: { icon: "·", label: "Non confrontato (nome e gestore MIMIT non sono quelli usati su OSM)", order: 6 },
   };
+  const stateCount = (s, n) => `${NUM.format(n)} ${(n > 1 && STATES[s].many) || STATES[s].label.replace(/^./, (c) => c.toLowerCase())}`;
+  // I valori lunghi vanno a capo dopo i separatori, non a metà parola.
+  const soft = (v) => esc(v).replace(/[_:;/]/g, "$&<wbr>");
 
   const NOT_COMPARED = new Set(["name", "operator"]);
-  function diffTable(ptags, otags, serverDiff, hasOsm) {
+  function diffTable(ptags, otags, serverDiff, hasMimit, hasOsm) {
     const keys = [...new Set([...Object.keys(ptags), ...Object.keys(otags)])];
     if (!keys.length) return "";
     const rows = keys.map((k) => {
@@ -563,43 +623,61 @@
     }).sort((a, b) => STATES[a.st].order - STATES[b.st].order || a.k.localeCompare(b.k));
     const counts = {};
     rows.forEach((r) => (counts[r.st] = (counts[r.st] || 0) + 1));
-    const summary = hasOsm ? ["conflict", "missing", "partial", "fewer", "equiv", "same"].filter((s) => counts[s])
-      .map((s) => `<span class="chip ${s}">${STATES[s].icon} ${counts[s]} ${STATES[s].label}</span>`).join("") : "";
+    const summary = hasMimit && hasOsm ? ["conflict", "missing", "equiv", "same"].filter((s) => counts[s])
+      .map((s) => `<span class="chip ${s}">${STATES[s].icon} ${stateCount(s, counts[s])}</span>`).join("") : "";
     const none = '<span class="none">—</span>';
     const body = rows.map((r) => `<tr class="${r.st}" title="${STATES[r.st].label}">
         <td class="st">${STATES[r.st].icon}</td><th>${wikiKey(r.k, r.ov ?? r.pv)}</th>
-        <td>${r.pv == null ? none : esc(r.pv)}</td>
-        ${hasOsm ? `<td>${r.ov == null ? none : esc(r.ov)}</td>` : ""}</tr>`).join("");
+        ${hasMimit ? `<td>${r.pv == null ? none : soft(r.pv)}</td>` : ""}
+        ${hasOsm ? `<td>${r.ov == null ? none : soft(r.ov)}</td>` : ""}</tr>`).join("");
     return `${summary ? `<div class="chips">${summary}</div>` : ""}
-      <table class="diff-table"><tr><th></th><th>Tag</th><th>MIMIT</th>${hasOsm ? "<th>OSM</th>" : ""}</tr>${body}</table>`;
+      <table class="diff-table${hasMimit && hasOsm ? "" : " single"}"><tr><th></th><th>Tag</th>${hasMimit ? "<th>MIMIT</th>" : ""}${hasOsm ? "<th>OSM</th>" : ""}</tr>${body}</table>`;
   }
 
   function badges(d) {
-    const out = [`<span class="badge" style="background:${COLOR[d.match_type]}" title="${esc(DESC[d.match_type])}">${esc(NAME[d.match_type])}</span>`];
-    if (d.tag_status) {
-      const c = d.tag_status === "ok" ? "#16a34a" : TAG_COLOR[d.tag_status];
-      out.push(`<span class="badge" style="background:${c}" title="${esc(DESC[d.tag_status])}">${esc(NAME[d.tag_status])}</span>`);
-    }
-    if (d.ambiguous) out.push(`<span class="badge" style="background:${AMB_COLOR}" title="${esc(AMB[0][3])}">Ambiguo</span>`);
+    const badge = (color, name, desc) => `<span title="${esc(desc)}">${UI.badge(name, color)}</span>`;
+    const out = [badge(COLOR[d.match_type], NAME[d.match_type], DESC[d.match_type])];
+    if (d.tag_status) out.push(badge(TAG_COLOR[d.tag_status], NAME[d.tag_status], DESC[d.tag_status]));
+    if (d.ambiguous) out.push(badge(AMB_COLOR, "Ambiguo", AMB_DESC));
     return out.join(" ");
   }
 
+  function select(data) {
+    selected = data;
+    render();
+  }
+
+  async function loadStation(id) {
+    const res = await fetch(`${API}/v1/stations/${encodeURIComponent(id)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return normProps((await res.json()).properties);
+  }
+
+  // Senza posizione (impianto condiviso) servono prima i dati.
   async function openPopup(id, lngLat) {
-    const popup = UI.openDetails(lngLat);
-    let data;
+    let popup, data;
+    const open = (at) => (popup = UI.openDetails(at, () => select(null), id));
+    if (lngLat) open(lngLat);
     try {
-      const res = await fetch(`${API}/v1/stations/${encodeURIComponent(id)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = normProps((await res.json()).properties);
+      data = await loadStation(id);
     } catch (err) {
-      popup.setHTML(`Impossibile caricare i dettagli: ${esc(err.message)}`);
+      if (lngLat) popup.setHTML(`<div class="popup">Impossibile caricare i dettagli: ${esc(err.message)}</div>`);
+      else console.error(id, err);
       return;
     }
+    if (!lngLat) {
+      await pricesReady;
+      const { lon, lat } = data.mimit || data.osm;
+      if (!hadPosition) map.jumpTo({ center: [lon, lat], zoom: 16 });
+      open([lon, lat]);
+    }
+    if (!popup.isOpen()) return; // chiuso o riaperto nel frattempo
+    select(data);
     const mim = data.mimit, osm = data.osm, diff = data.diff || {};
     const all = mim ? mim.tags : {}, otags = osm?.tags || {};
     // Solo i tag OSM: niente chiavi interne (@...) né l'indirizzo originale.
     const ptags = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith("@") && k !== "addr:street_address"));
-    const table = diffTable(ptags, otags, diff, !!osm);
+    const table = diffTable(ptags, otags, diff, !!mim, !!osm);
     const lat = (mim || osm).lat, lon = (mim || osm).lon;
     const links = [], editors = [];
     const attr = (o) => esc(JSON.stringify(o));
@@ -611,16 +689,17 @@
       const n = Object.keys(missing).length;
       links.push(`<a href="${osm.url}" target="_blank" rel="noopener">OSM ${t}/${osm.id}</a>`);
       const idUrl = `https://www.openstreetmap.org/edit?editor=id&${t}=${osm.id}#${idHash({})}`;
+      // iD per primo e in evidenza, come sugli altri siti.
+      editors.push(n
+        ? `<button type="button" class="ed primary" data-open="${esc(idUrl)}" data-copy="${esc(tagText(missing))}" title="Apre iD e copia i tag mancanti, da incollare nella vista testo dei tag">iD: aggiungi ${n} tag mancanti</button>`
+        : `<a class="ed primary" href="${esc(idUrl)}" target="_blank" rel="noopener">Modifica in iD</a>`);
       editors.push(`<button type="button" class="ed" data-josm="${attr({ lat: osm.lat, lon: osm.lon, select: `${t}${osm.id}`,
         addtags: n ? josmTagParam(missing) : "" })}">${n ? `JOSM: aggiungi ${n} tag mancanti` : "Apri in JOSM"}</button>`);
-      editors.push(n
-        ? `<button type="button" class="ed" data-open="${esc(idUrl)}" data-copy="${esc(tagText(missing))}" title="Apre iD e copia i tag mancanti, da incollare nella vista testo dei tag">iD: aggiungi ${n} tag mancanti</button>`
-        : `<a class="ed" href="${esc(idUrl)}" target="_blank" rel="noopener">Modifica in iD</a>`);
     } else if (mim) {
       const tags = proposedTags(all);
-      editors.push(`<button type="button" class="ed primary" data-josm="${attr({ lat, lon, addNode: josmTagParam(tags) })}">Aggiungi in JOSM con tutti i tag</button>`);
-      editors.push(`<button type="button" class="ed" data-open="${esc(`https://www.openstreetmap.org/edit?editor=id#${idHash({ map: `20/${lat}/${lon}` })}`)}"
+      editors.push(`<button type="button" class="ed primary" data-open="${esc(`https://www.openstreetmap.org/edit?editor=id#${idHash({ map: `20/${lat}/${lon}` })}`)}"
         data-copy="${esc(tagText(tags))}" title="Apre iD sul punto e copia i tag: aggiungi un punto e incollali nella vista testo dei tag">Aggiungi in iD con tutti i tag</button>`);
+      editors.push(`<button type="button" class="ed" data-josm="${attr({ lat, lon, addNode: josmTagParam(tags) })}">Aggiungi in JOSM con tutti i tag</button>`);
     } else {
       links.push(`<a href="https://www.openstreetmap.org/edit?editor=id#map=20/${lat}/${lon}" target="_blank" rel="noopener">Modifica in iD</a>`);
     }
@@ -665,6 +744,7 @@
   let showStale = localStorage.getItem("fv-stale") !== "0";
   let priceData = null;      // { key, rows, fresh: [prezzi ordinati], extraction, maxAge }
   const priceCache = new Map();
+  let pricesReady = null;    // primo caricamento, atteso da un impianto condiviso per i colori
   let nationalStats = null;  // risposta di /v1/prices/stats
   const fmtPrice = (p) => EUR.format(p);
 
@@ -770,15 +850,15 @@
     const nat = nationalFor(fuel, service);
     const stale = priceData.total - f.length;
     el.innerHTML = `
-      <div class="lg-title">${esc(FUEL_NAME[fuel])} · ${service === "self" ? "Self service" : "Servito"}</div>
+      <div class="lg-title">${esc(FUEL_NAME[fuel])} · ${service === "self" ? "Self service" : "Servito"}${SCOPE}</div>
       ${f.length ? `<div class="ramp" style="background:linear-gradient(90deg,${RAMP.join(",")})"></div>
       <div class="ramp-labels"><span>${fmtPrice(qs[0])}</span><span>${fmtPrice(qs[2])}</span><span>${fmtPrice(qs[4])}</span></div>
       <div class="ramp-note">€/${fuel === "metano" || fuel === "gnl" ? "kg" : "litro"} · dal 5% più economico al 5% più caro</div>` :
       '<div class="muted pad">Nessun prezzo recente</div>'}
       ${nat ? `<div class="stat-line">Media in Italia: <b>${fmtPrice(nat.avg)}</b> · mediana ${fmtPrice(nat.median)}</div>` : ""}
-      <button type="button" class="lg-item" id="stale-toggle" aria-pressed="${showStale}" title="Prezzi comunicati più di ${priceData.maxAge} giorni fa">
+      <button type="button" class="lg-item" id="stale-toggle" aria-pressed="${showStale}">
         <span class="swatch" style="background:${STALE_COLOR}"></span><span class="name">Prezzi vecchi (oltre ${priceData.maxAge} giorni)</span>
-        <span class="lg-n">${NUM.format(stale)}</span></button>
+        <span class="lg-n">${NUM.format(stale)}</span><span class="tip">Prezzi comunicati più di ${priceData.maxAge} giorni fa, probabilmente non più validi</span></button>
       <div class="lg-title">Più economici nella vista</div>
       <div id="cheapest"></div>`;
     el.querySelector("#stale-toggle").addEventListener("click", () => {
@@ -808,7 +888,7 @@
       .sort((a, b) => a.properties.price - b.properties.price).slice(0, 5);
     if (!list.length) { el.innerHTML = '<div class="muted pad">Nessun prezzo recente qui</div>'; return; }
     el.innerHTML = list.map((f, i) => `<button type="button" class="cheap" data-i="${i}">
-      <span class="pill" style="background:${colorFor(f.properties.price)}">${fmtPrice(f.properties.price)}</span>
+      <span class="pill" style="${paint(colorFor(f.properties.price))}">${fmtPrice(f.properties.price)}</span>
       <span class="cheap-name">${esc(f.properties.brand || "Pompa bianca")}${f.properties.special ? ` · ${esc(f.properties.special)}` : ""}</span></button>`).join("");
     el.querySelectorAll(".cheap").forEach((b) => b.addEventListener("click", () => {
       const f = list[+b.dataset.i], c = UI.pointOf(f);
@@ -817,25 +897,56 @@
     }));
   }
 
-  // Da vicino ogni punto mostra il suo prezzo.
-  const labels = new Map();
-  function clearLabels() { for (const m of labels.values()) m.remove(); labels.clear(); }
+  // Da vicino ogni punto mostra il suo prezzo. Dove due etichette si coprirebbero resta la
+  // più economica, con "+1" al posto dell'altra; ingrandendo si separano.
+  const LABEL = { w: 56, h: 26, up: 8, dot: 8 }; // px: ingombro, distanza dal punto, raggio del punto
+  const labels = new Map(); // id -> { marker, el }
+  function clearLabels() { for (const l of labels.values()) l.marker.remove(); labels.clear(); }
+  function placeLabels(features) {
+    const byPrice = (a, b) => a.properties.stale - b.properties.stale || a.properties.price - b.properties.price;
+    const kept = [];
+    for (const f of features.sort(byPrice)) {
+      const { x, y } = map.project(UI.pointOf(f));
+      const host = kept.find((k) => {
+        const dx = Math.abs(k.x - x), dy = y - k.y;
+        return (dx < LABEL.w && Math.abs(dy) < LABEL.h) // etichetta su etichetta
+          || (dx < LABEL.w / 2 + LABEL.dot && dy > LABEL.up - LABEL.dot && dy < LABEL.up + LABEL.h + LABEL.dot); // etichetta sul punto più economico
+      });
+      if (host) host.more++; else kept.push({ f, x, y, more: 0 });
+    }
+    return kept.slice(0, LABEL_MAX);
+  }
+  function labelElement(f) {
+    const p = f.properties, el = document.createElement("button");
+    el.type = "button";
+    el.className = "price-label";
+    el.style.cssText = paint(colorFor(p.price, p.stale));
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (e.target.closest(".more")) map.easeTo({ center: UI.pointOf(f), zoom: map.getZoom() + 1.5 });
+      else openPopup(p.id, UI.pointOf(f));
+    });
+    return el;
+  }
   function renderPriceLabels() {
     if (mode !== "prices" || map.getZoom() < LABEL_MIN_ZOOM) { clearLabels(); return; }
     const keep = new Set();
-    for (const f of visiblePrices().slice(0, LABEL_MAX)) {
+    for (const { f, more } of placeLabels(visiblePrices())) {
       const p = f.properties;
       keep.add(p.id);
-      if (labels.has(p.id)) continue;
-      const el = document.createElement("div");
-      el.className = "price-label" + (p.stale ? " stale" : "");
-      el.style.setProperty("--c", colorFor(p.price, p.stale));
-      el.textContent = fmtPrice(p.price);
-      el.title = `${p.brand || "Pompa bianca"}${p.special ? ` · ${p.special}` : ""}`;
-      el.addEventListener("click", (e) => { e.stopPropagation(); openPopup(p.id, UI.pointOf(f)); });
-      labels.set(p.id, new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -8] }).setLngLat(UI.pointOf(f)).addTo(map));
+      let l = labels.get(p.id);
+      if (!l) {
+        const el = labelElement(f);
+        l = { el, marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -LABEL.up] }).setLngLat(UI.pointOf(f)).addTo(map) };
+        labels.set(p.id, l);
+      }
+      const name = `${p.brand || "Pompa bianca"}${p.special ? ` · ${p.special}` : ""}${p.stale ? " · prezzo vecchio" : ""}`;
+      const others = more ? ` · ${more === 1 ? "un altro impianto" : `altri ${more} impianti`} qui, non più economic${more === 1 ? "o" : "i"}` : "";
+      l.el.innerHTML = `${fmtPrice(p.price)}${more ? `<span class="more">+${more}</span>` : ""}`;
+      l.el.title = name + others;
+      l.el.setAttribute("aria-label", `${fmtPrice(p.price)} €, ${name}${others}`);
     }
-    for (const [id, m] of labels) if (!keep.has(id)) { m.remove(); labels.delete(id); }
+    for (const [id, l] of labels) if (!keep.has(id)) { l.marker.remove(); labels.delete(id); }
   }
 
   // Tabella dei prezzi nel popup, con lo storico del carburante scelto.
@@ -859,7 +970,7 @@
       const cmp = d == null ? "" : Math.abs(d) < 0.5 ? " · in linea con la mediana italiana"
         : ` · ${NUM.format(Math.abs(Math.round(d * 10) / 10))} cent ${d < 0 ? "sotto" : "sopra"} la mediana italiana`;
       return `<td class="n${old ? " old" : ""}" title="Comunicato ${esc(ago(p.reported_at))}${cmp}">
-        <span class="pill" style="background:${colorForCat(p, svc)}">${fmtPrice(p.price)}</span></td>`;
+        <span class="pill" style="${paint(colorForCat(p, svc))}">${fmtPrice(p.price)}</span></td>`;
     };
     const latest = prices.map((p) => p.reported_at).filter(Boolean).sort().pop();
     const body = [...rows.values()].map((r) => `<tr${r.category === fuel ? ' class="sel"' : ""}>
@@ -915,18 +1026,19 @@
     document.getElementById("legend-compare").hidden = mode !== "compare";
     document.getElementById("price-legend").hidden = mode !== "prices";
   }
-  const COMPARE_LAYERS = ["links", "arrows", "osmpos", "halo", "stations"];
+  const COMPARE_LAYERS = ["links", "arrows", "osmpos", "halo", "stations", "plus"];
   function setMode(m) {
     mode = m;
     localStorage.setItem("fv-mode", m);
     syncToolbar();
+    showCompleteness();
     updateFilteredBadge();
     if (!map.getLayer("price-dots")) return;
     for (const id of COMPARE_LAYERS) map.setLayoutProperty(id, "visibility", m === "compare" ? "visible" : "none");
     map.setLayoutProperty("price-dots", "visibility", m === "prices" ? "visible" : "none");
     if (m === "prices") {
       renderClusters([]);
-      if (!priceData || priceData.key !== `${fuel}|${service}`) loadPrices(); else update();
+      if (!priceData || priceData.key !== `${fuel}|${service}`) pricesReady = loadPrices(); else update();
     } else {
       clearLabels();
       update();
@@ -957,19 +1069,25 @@
     }
   }
 
+  // Quanto è completo OSM: solo nel confronto, non nei prezzi.
+  let completeness = null;
+  function showCompleteness() {
+    if (mode === "compare" && completeness) UI.setCompleteness(...completeness); else UI.setCompleteness(null);
+  }
   async function loadStats() {
     try {
       const s = await (await fetch(`${API}/v1/stats`)).json();
       const set = (key, n) => {
         if (legendItems[key]) legendItems[key].querySelector(".lg-n").textContent = NUM.format(n || 0);
       };
-      const total = Object.values(s.counts || {}).reduce((a, b) => a + b, 0);
+      const found = (s.counts.ref || 0) + (s.counts.near || 0) + (s.counts.probable || 0);
+      completeness = [found, found + (s.counts.mimit_only || 0), "degli impianti MIMIT è su OSM"];
+      showCompleteness();
       for (const [t] of MATCH) set("m:" + t, s.counts[t]);
       if (s.tag_counts) {
         const tc = s.tag_counts;
         for (const [t] of TAGS) set("t:" + t, t === "none" ? (s.counts.mimit_only || 0) + (s.counts.osm_only || 0) : tc[t]);
         set("a:1", s.ambiguous);
-        set("a:0", total - (s.ambiguous || 0));
       }
     } catch (err) { /* i totali sono facoltativi */ }
   }

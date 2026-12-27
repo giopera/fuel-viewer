@@ -13,8 +13,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-site="fuel">
-  <main id="map"></main>
-
   <!-- ui.js aggiunge testata, elenco dei siti, ricerca, stato dei dati e dettagli. -->
   <aside id="panel" class="panel">
     <div id="panel-body" class="panel-body">
@@ -47,6 +45,9 @@
       </div>
     </div>
   </aside>
+
+  <!-- Dopo il menu: il tasto Tab passa prima dal menu, poi dalla mappa. -->
+  <main id="map"></main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="ui.js"></script>
