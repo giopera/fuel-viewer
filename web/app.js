@@ -108,7 +108,7 @@
   // Quasi tutti gli impianti hanno un solo candidato: basta un interruttore.
   let ambSwitch;
   function addAmbiguousSwitch() {
-    const box = UI.legendGroup("Candidati", { ring: "anello interno", open: false, parent: legendEl });
+    const box = UI.legendGroup("Candidati", { ring: "Anello Interno", open: false, parent: legendEl });
     ambSwitch = legendItem(box, "lg-item lg-switch", '<span class="swatch halo"></span>', "Solo Ambigui",
       `Mostra solo gli impianti con più di un candidato: ${AMB_DESC.toLowerCase()}`, (btn) => {
         enabled.has("a:0") ? enabled.delete("a:0") : enabled.add("a:0");
@@ -136,8 +136,8 @@
   let mode = VISTA[params.get("vista")] || (localStorage.getItem("fv-mode") === "prices" ? "prices" : "compare");
   updateFilteredBadge();
 
-  legendFilters("Abbinamento", "anello esterno", "m:", MATCH, "in Italia");
-  legendFilters("Tag", "anello medio", "t:", TAGS);
+  legendFilters("Abbinamento", "Anello Esterno", "m:", MATCH, "in Italia");
+  legendFilters("Tag", "Anello Medio", "t:", TAGS);
   addAmbiguousSwitch();
 
   document.getElementById("dump").href = `${API}/v1/dumps/latest.osm.pbf`;
@@ -528,8 +528,8 @@
       .map(([k]) => row(SYMBOL[k], NAME[k], tags[k])).join("");
     const a = amb ? row(`<span class="sw halo"></span>`, "Ambiguo", amb) : "";
     const ringName = (text) => `<tr class="ring-name"><td colspan="3">${text}</td></tr>`;
-    return `<div class="pie-details"><b>${NUM.format(total)} impianti</b><table>${ringName("Anello esterno: abbinamento")}${m}
-      ${t ? ringName("Anello medio: tag") + t : ""}${a ? ringName("Anello interno: candidati") + a : ""}</table>
+    return `<div class="pie-details"><b>${NUM.format(total)} impianti</b><table>${ringName("Anello Esterno: Abbinamento")}${m}
+      ${t ? ringName("Anello Medio: Tag") + t : ""}${a ? ringName("Anello Interno: Candidati") + a : ""}</table>
       <div class="hint">Clic per ingrandire</div></div>`;
   }
 
